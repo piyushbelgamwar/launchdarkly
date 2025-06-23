@@ -1,0 +1,34 @@
+package com.feature.flag.poc.lauchdarkly.config;
+
+import com.launchdarkly.sdk.server.LDClient;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
+
+import java.util.Arrays;
+
+@Configuration
+@EnableConfigurationProperties(FeatureFlagProperties.class)
+public class FeatureFlagAutoConfiguration {
+    @Autowired
+    private Environment environment;
+
+    @Bean(destroyMethod = "close")
+    @ConditionalOnMissingBean
+    public LDClient ldClient(FeatureFlagProperties featureFlagProperties) {
+        String profile = Arrays.stream(environment.getActiveProfiles())
+                .findFirst()
+                .orElse("default");
+        String sdkKey = featureFlagProperties.getSdkKeyName().get(profile);
+        return new LDClient(sdkKey);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(FeatureFlagService.class)
+    public FeatureFlagService featureFlagService(LDClient ldClient) {
+        return new DefaultFeatureFlagService(ldClient);
+    }
+}

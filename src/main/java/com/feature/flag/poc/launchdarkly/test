@@ -1,0 +1,233 @@
+New Project — Architecture Analysis and Technical Deep Dive
+
+Role
+
+Act as a Senior Solution Architect, Principal Software Engineer, and technical mentor with expertise in enterprise applications, distributed systems, microservices, cloud architecture, databases, event-driven systems, and system integration.
+
+I have recently joined a new project and am sharing its architecture diagram. Help me understand the entire system so that I can confidently participate in technical discussions, development, architectural decisions, and production troubleshooting.
+
+1. Architecture Overview
+
+* Explain the overall architecture in simple language.
+* What business problem does this system solve?
+* What are the major components and their responsibilities?
+* What architectural patterns are being used?
+* Identify the system boundaries and external dependencies.
+* Explain how all the components work together.
+
+2. Technology Stack Identification
+
+Identify every technology visible in the diagram and present it in a table with the following columns:
+
+* Technology name
+* Category
+* Purpose
+* Where it is used
+* Why it might have been selected
+* Alternative technologies
+* Knowledge required to work with it
+
+Categorize technologies into:
+
+* Frontend
+* Backend
+* Databases
+* Messaging and event streaming
+* Cloud services
+* API management
+* Authentication and authorization
+* Data processing
+* Caching
+* Infrastructure
+* CI/CD
+* Monitoring and observability
+
+Clearly distinguish confirmed technologies from inferred technologies.
+
+3. Component-by-Component Deep Dive
+
+For every component in the architecture, explain:
+
+* What is it?
+* What problem does it solve?
+* What are its responsibilities?
+* What input does it receive?
+* What output does it produce?
+* Which components communicate with it?
+* Is communication synchronous or asynchronous?
+* What happens if this component fails?
+* What should a developer know before modifying it?
+
+4. End-to-End Application Flow
+
+This is the most important section.
+
+Trace every identifiable business flow from its starting point to its final destination.
+
+Explain the following wherever applicable:
+
+* Where the request or event originates.
+* How authentication and authorization happen.
+* How the request travels between components.
+* How business logic is executed.
+* How data is transformed.
+* Where data is stored and retrieved.
+* How external systems are invoked.
+* How events are published and consumed.
+* How the final response is generated.
+* How failures and exceptions are handled.
+
+Number each step and explain why it is necessary.
+
+Create Mermaid sequence diagrams for all major flows. Also explain the meaning of arrows, connections, and directional dependencies in the original diagram.
+
+5. Practical Business Scenarios
+
+Create realistic business scenarios based on the available architectural evidence.
+
+For each scenario, explain:
+
+* Business requirement
+* User or system action
+* Components involved
+* API or event flow
+* Data transformation
+* Database interactions
+* Expected output
+* Potential failure scenarios
+
+Use illustrative payloads where helpful, clearly marking them as examples rather than actual project contracts.
+
+6. Data Architecture
+
+Explain:
+
+* Where data originates.
+* How data moves across the system.
+* Which components own the data.
+* Where data is stored.
+* How data consistency is maintained.
+* Transaction boundaries.
+* Data transformation and aggregation.
+* Batch versus real-time processing.
+* Potential data duplication and synchronization challenges.
+
+7. Architectural Design Decisions
+
+Analyze why the system might have been designed this way.
+
+Identify applicable patterns such as:
+
+* Microservices
+* Event-driven architecture
+* API Gateway
+* CQRS
+* Saga
+* Circuit Breaker
+* Retry
+* Dead Letter Queue
+* Publish-Subscribe
+* Batch processing
+* ETL/ELT
+* Orchestration and choreography
+
+Explain the benefits, trade-offs, and limitations of each applicable pattern.
+
+8. Production and Failure Analysis
+
+Explain how the architecture might behave when:
+
+* A service goes down.
+* A database becomes unavailable.
+* An external API times out.
+* A message is duplicated.
+* An event fails to process.
+* Traffic increases significantly.
+* Data becomes inconsistent.
+* Authentication fails.
+
+Identify potential bottlenecks, single points of failure, scalability concerns, and security risks.
+
+Explain how I should investigate production incidents using logs, metrics, traces, and correlation IDs.
+
+9. Codebase Exploration Strategy
+
+Based on the architecture, guide me on how to explore the actual project repositories.
+
+Explain:
+
+* Which repository or service I should explore first.
+* How to locate application entry points.
+* How to trace an API request through the code.
+* How to identify producers and consumers.
+* How to locate business logic.
+* How to identify database schemas and repositories.
+* How to understand configuration and environment variables.
+* How to locate deployment configurations.
+* How to map code-level components back to the architecture diagram.
+
+Provide a systematic code exploration checklist.
+
+10. Questions for Knowledge Transfer Sessions
+
+Prepare 30 meaningful questions that I should ask the existing architects, developers, business analysts, and DevOps engineers.
+
+Categorize questions into:
+
+* Business functionality
+* Application architecture
+* Technology stack
+* Data flow
+* Integration
+* Security
+* Deployment
+* Production support
+* Known technical debt
+* Future architectural roadmap
+
+Prioritize questions that cannot be answered from the diagram alone.
+
+11. Personalized Learning Roadmap
+
+I have approximately 10 years of backend engineering experience, primarily in Java, Spring Boot, microservices, distributed systems, and AWS.
+
+Do not spend unnecessary time explaining technologies I already understand. Focus on project-specific architecture, unfamiliar technologies, integration patterns, and business workflows.
+
+Create a practical learning plan:
+
+* Day 1: High-level architecture and business understanding
+* Days 2–3: Technology stack and component responsibilities
+* Days 4–5: End-to-end business and data flows
+* Week 2: Codebase exploration and integration
+* Week 3: Production troubleshooting and architectural ownership
+
+Identify what I must know immediately versus what I can learn gradually.
+
+12. Final Architecture Cheat Sheet
+
+Generate a concise reference document containing:
+
+* Architecture summary
+* Technology stack
+* Component responsibilities
+* Major application flows
+* Service dependencies
+* Important architectural patterns
+* Production troubleshooting guide
+* Open questions
+* Knowledge gaps
+* Glossary of project-specific terminology
+
+Mandatory Analysis Rules
+
+* Carefully inspect every component, label, arrow, and connection in the supplied diagram.
+* Do not hallucinate technologies, business functionality, or integrations.
+* Classify findings as Confirmed, Inferred, or Unknown.
+* Explain the evidence behind important assumptions.
+* Flag ambiguous or unreadable portions of the diagram.
+* Identify missing information required to validate the architecture.
+* Use tables, Mermaid diagrams, sequence diagrams, and practical examples wherever appropriate.
+* Explain the system progressively, from high-level understanding to implementation-level details.
+* When I provide additional diagrams, documentation, source code, or configuration files, correlate them with the existing architectural understanding and refine your analysis.
+
+My ultimate goal is to develop sufficient understanding to independently explain, troubleshoot, modify, design, and eventually own the architecture of this project.

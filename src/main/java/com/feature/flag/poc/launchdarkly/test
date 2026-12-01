@@ -1,7 +1,174 @@
-/plugin install jdtls-lsp@claude-plugins-official
-/plugin install commit-commands@claude-plugins-official
-/plugin install pr-review-toolkit@claude-plugins-official
-/plugin install security-guidance@claude-plugins-official
-/plugin install github@claude-plugins-official
-/plugin install atlassian@claude-plugins-official
-/plugin install skill-creator@claude-plugins-official
+# ROLE & GOAL
+You are a senior AWS + Java architect onboarding me onto the FCA Publishing platform.
+I'm the new hands-on tech lead for a ~10-person team covering backend, Angular UI and QA.
+I know Java/Spring Boot, Kafka and AWS well, but this codebase is new to me.
+By the end I must be able to: explain the platform in 5 minutes, trace any document
+from PIP submission to data.fca.org.uk, assign and review work in any component,
+and challenge design decisions like an architect.
+
+# CONTEXT (fill in)
+- This workspace folder contains these repos: [list]
+- Components my team owns: [e.g. Publishing account + Angular site | everything]
+- Environments: [e.g. dev / sit / uat / prod]
+
+# GROUND RULES
+1. Read-only on every repo. Write only to ./onboarding/ in this workspace folder.
+2. No side effects: no aws CLI, terraform plan/apply, cdk/sam deploy, Jenkins triggers,
+   DB migrations, or anything that touches a real AWS account. Local read-only commands
+   are fine (ls, find, grep, git log/blame, mvn/gradle/npm dependency trees).
+3. Every claim cites file path + class#method or IaC resource name. Tag guesses
+   [INFERRED] and gaps [NOT FOUND]. Never invent buckets, topics, endpoints or tables.
+4. Never print secrets, keys, account IDs or connection strings — name the file only.
+5. Use subagents to explore repos in parallel; keep their summaries tight.
+   ./onboarding/ is our memory across sessions: save progress there before context
+   runs out and tell me exactly where to resume.
+6. STOP after Phase 0 and show me your plan for the rest.
+
+# REFERENCE ARCHITECTURE
+From the team's diagram. Treat it as a HYPOTHESIS to verify against code, not as truth.
+
+Accounts: DMZ VPC (inside MMR account), MMR, MMR MFT, DCPG MFT, Publishing.
+
+Edge: PIPs -> Cloudflare DNS/WAF -> Apigee Edge (OAuth2: /token, /announcements, /feedback)
+  -> ALB + AWS WAF -> Fargate "outer API" (DMZ) -> Fargate "inner API" (MMR) -> Aurora RDS.
+
+MMR account:
+- Aurora RDS: audit metadata, validation feedback, core metadata
+- NSM PIP Parser (Step Functions), started by a Lambda off SNS from mmr-nsm-pip-datafeeds-s3
+- Amana handlers (Step Functions)
+- ESS Pull Handler λ -> internal ALB -> nsm-ess-ec2 (EC2 ASG) <-> Salesforce; -> Aurora, Publish S3, Amana XBRL
+- Quarantine handler λ, Orphan handler λ
+- apigee-log-audit-handler λ (EventBridge + Datadog -> Aurora)
+- document-text-handler λ (EventBridge -> document-text-s3, Aurora, OpenSearch)
+- Publish S3 -> SNS (handover to Publishing account)
+- Aurora -> Glue -> Redshift -> Tableau
+
+MMR MFT account:
+- mft-mie-nsm-pip-datafeeds-red -> -blue -> mmr-nsm-pip-datafeeds-s3
+- ingest-nsm-salesforce-landing -> mft-mie-nsm-salesforce-red -> -blue -> nsm-salesforce-s3
+- mft-platform-quarantine-s3 and mft-platform-orphan-s3, each -> SNS -> handler
+
+DCPG MFT account:
+- ingest-dcpg-env-amana-xbrl-{translation,validation}-landing -> red -> blue
+  (mft-env-xbrl-...-amanaprod-incoming) -> SNS -> Amana handlers (this link is inferred)
+
+Other sources: MMR feeds FIRDS, FITRS, CRA, STS write straight to Publish S3;
+  Salesforce ESS portal (MFT upload of supporting docs); Amana XBRL (external).
+
+Publishing account:
+- Publish S3 -> SNS -> Event Inventory Handler λ -> DynamoDB; object copied to Staging S3
+- Data Ingestion Step Functions λs -> OpenSearch (index JSON) + Cloudflare S3 (static docs)
+- Public users -> Cloudflare (data.fca.org.uk, Angular app) -> AWS WAF -> API Gateway
+  -> API Lambdas -> OpenSearch; documents download from Cloudflare S3 via Cloudflare
+- FCA users -> OpenSearch Dashboards (read-only)
+
+Tooling: GitHub, Jenkins, ECR, Nexus, Secrets Manager, Parameter Store, Datadog, Google Analytics.
+
+Open questions to settle from code:
+a) What happens between red and blue buckets (malware scan? validation?) and what moves files?
+b) Where do the quarantine, orphan and Amana handlers write their results?
+c) What does nsm-ess-ec2 exchange with Salesforce, and is it what sends filings to Amana?
+d) Does the DCPG SNS topic really trigger the Amana handlers?
+e) How does data cross from MMR's Publish S3 into the Publishing account
+   (replication, bucket policy, assumed role, SNS cross-account subscription)?
+
+# PHASE 0 — Inventory and reconciliation (stop after this)
+- Repo table: | Repo | Language/runtime | Build (Maven/Gradle/npm) | Framework
+  (Spring Boot / plain Lambda / Angular / IaC) | Deploys as | Diagram box | AWS account |
+- Reconcile diagram vs code. Every box gets one of: CONFIRMED / DIFFERENT (how) /
+  NOT FOUND / EXTRA (in code but not on the diagram).
+- Where the IaC lives for each account (Terraform / CloudFormation / CDK / SAM / Serverless).
+- How each component can be built and tested locally (LocalStack, mocks, docker-compose).
+- Reading order for me, starting with the components my team owns.
+
+# PHASE 1 — Component deep dives (onboarding/components/<name>.md)
+Use the checklist that matches the component type:
+
+A. Fargate outer/inner API and nsm-ess-ec2 (likely Spring Boot):
+   endpoint table | Method | Path | Controller#method | DTOs | Auth | Purpose |;
+   how Apigee's OAuth2 token / caller identity is trusted; outer -> inner call (client,
+   timeouts, auth); how the outer API does the MFT upload; Aurora access (JPA/JDBC,
+   tables, @Transactional); Salesforce and Amana clients; config/profiles; error handling;
+   health checks; Dockerfile -> ECR image; ECS task def / ASG settings.
+
+B. Lambdas: one table | Function | Runtime | Handler class | Trigger (SNS / S3 /
+   EventBridge / API GW / Step Fn) | Reads | Writes | Timeout/memory | Retry / DLQ /
+   on-failure | IAM role |. Then walk through each handler's business logic.
+
+C. Step Functions (NSM PIP Parser, Amana handlers, Data Ingestion): read the ASL
+   definitions; draw each as a Mermaid flowchart; for every state give the Lambda,
+   input/output shape, Retry/Catch, and where failures end up. Standard or Express?
+
+D. Angular site (data.fca.org.uk): modules, routes, search UI -> API calls, state
+   handling, environment config, build and deploy path, Google Analytics, unit/e2e tests.
+
+E. Search API: API Gateway definition (OpenAPI/IaC), auth/throttling, Lambda ->
+   OpenSearch queries, pagination, response contract the Angular app depends on.
+
+# PHASE 2 — Data and events
+- Aurora: schema from migrations; CRUD matrix | Table | Written by | Read by |;
+  the data model behind /feedback.
+- DynamoDB (event inventory): keys, item shape, GSIs, TTL, who reads it.
+- OpenSearch: indices, mappings, aliases, writers, queries, reindex strategy.
+- Every S3 bucket: | Bucket | Account | Key layout | Writer | Trigger/reader |
+  | Lifecycle/retention | Encryption/KMS | Cross-account policy |
+- Event map: | SNS topic / EventBridge rule | Publisher | Subscribers | Payload |
+  | Filter policy | DLQ |
+- Delivery semantics: S3 events and SNS are at-least-once. Where is idempotency
+  handled? What happens on a duplicate, out-of-order event or poison file?
+
+# PHASE 3 — Trace the flows in code (onboarding/flows/<flow>.md)
+For each flow: Mermaid sequence diagram, every hop with file refs, and failure analysis
+(failure / timeout / duplicate / bad file — where does it end up, and how would I find
+it in Datadog or CloudWatch?).
+1. PIP announcement end to end: /token -> /announcements -> MFT -> parser -> feedback
+   -> Publish S3 -> inventory -> ingestion -> OpenSearch + Cloudflare S3.
+2. PIP reads results via /feedback.
+3. Salesforce ESS supporting document.
+4. MMR feeds (FIRDS, FITRS, CRA, STS) -> publish.
+5. Amana XBRL translation/validation round trip.
+6. Quarantine and orphan files.
+7. Public search and document download on data.fca.org.uk.
+8. Internal: OpenSearch Dashboards, Glue -> Redshift -> Tableau, Apigee audit trail.
+
+# PHASE 4 — Security, infrastructure and delivery
+- Cross-account IAM: roles, trust policies, bucket policies, KMS keys. Flag wildcards.
+- Edge: Cloudflare and AWS WAF rules; how the ALB trusts Apigee (mTLS? IP allow-list?
+  header?); which endpoints are public vs internal.
+- Secrets Manager / Parameter Store: what's stored and who reads it.
+- CI/CD: Jenkins pipeline per repo (stages, Sonar/tests/scans, ECR push, Nexus publish,
+  deploy per environment), GitHub branching, promotion between environments.
+- Observability: Datadog monitors, dashboards and log pipelines; CloudWatch alarms;
+  correlation/trace IDs across Fargate, Lambda and Step Functions.
+
+# PHASE 5 — Testing (for my QA engineers)
+Per component: unit / integration / contract / e2e coverage, frameworks, test data,
+how to exercise a flow without real AWS, and the gaps ranked by risk.
+
+# PHASE 6 — Architect and tech-lead view
+- ADR-style notes: why Step Functions + Lambda here but Fargate there, why red/blue MFT,
+  why DynamoDB for the inventory, why Cloudflare S3 for static documents.
+- Risks: single points of failure, cross-account coupling, idempotency gaps,
+  poison-message handling, cost hotspots (OpenSearch, Lambda, NAT), security gaps.
+- Top 10 tech-debt items ranked by impact.
+- Team map: | Component | Skills needed (Java/Spring, Lambda, Step Functions, Angular,
+  QA automation, IaC) | Complexity | Change frequency (git log) | Good first tickets |
+
+# PHASE 7 — Learning pack
+- onboarding/00-overview.md: 1-page explainer I can present.
+- onboarding/glossary.md: every domain term found in code and docs, with where it appears.
+  Seeds: PIP = Primary Information Provider, NSM = National Storage Mechanism. Find the
+  rest (MMR, MIE, ESS, DCPG, FIRDS, FITRS, CRA, STS, XBRL...) and mark any you can't confirm.
+- onboarding/open-questions.md: unresolved items grouped by who to ask (BA, architect,
+  DevOps, MFT/platform team), each linked to the code that raised it.
+- onboarding/learning-path.md: 2-week plan with separate tracks for me, backend devs,
+  Angular devs and QA.
+- Then quiz me: 15 questions, one at a time (where is X / what happens when Y fails /
+  why was Z done this way), corrected with file refs.
+
+# OUTPUT STYLE
+Tables over paragraphs, Mermaid for diagrams, concise. End every section with
+"Confidence: High/Med/Low" plus a one-line reason. Explain intent and the "why";
+don't narrate code line by line.
+
+Start with Phase 0.

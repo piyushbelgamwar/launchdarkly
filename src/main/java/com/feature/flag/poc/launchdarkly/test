@@ -1,521 +1,112 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Publishing request flows</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
-<style>
-/* VOICE work: a technical map for a new team lead, read hop by hop
-   IDEA a Swiss transit timetable: routes are lines, services are stops, AWS accounts are fare zones
-   PICTURE the full architecture redrawn as one network map, the chosen route inked, the current hop in signal red with a token travelling it
-   COLOUR white ground, black ink, signal red accent, grey zones; night #0e0e0e
-   TYPE Archivo wide 800 for numerals and titles, Archivo for text
-   LAYOUT laptop: route strip, map left with the stop list on the right; phone: route strip, map, current hop, stop list */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#0e0e0e,#f1f1f1);--mute:light-dark(#5c5c5c,#a6a6a6);--line:light-dark(#9a9a9a,#5e5e5e);--zone:light-dark(#f2f2f2,#191919);--zone2:light-dark(#e8e8e8,#232323);--card:light-dark(#fff,#0e0e0e);--accent:light-dark(#e4002b,#ff3b5c);--red:#e4002b;--blue:light-dark(#1d5bd8,#6e9cff)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;border-top:8px solid var(--ink)}
-.band{padding-block:clamp(20px,3vw,40px);padding-inline:max(4vw,16px)}
-.wrap{max-width:1440px;margin-inline:auto}
-.head{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px 48px;align-items:end}
-h1{font-stretch:112%;font-weight:800;font-size:clamp(32px,4.4vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
-.lede{margin:0;max-width:62ch;color:var(--mute)}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0;border-top:3px solid var(--ink);padding-top:12px}
-.stats dt{font-stretch:112%;font-weight:800;font-size:44px;line-height:1}
-.stats dd{margin:6px 0 0;font-size:14px;color:var(--mute);line-height:1.35}
-.routes{display:flex;gap:8px;overflow-x:auto;padding:2px max(4vw,16px) 14px;scrollbar-width:thin}
-.rb{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px 6px 6px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);font-family:inherit;font-size:15px;font-weight:600;border-radius:999px;cursor:pointer}
-.rb b{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font-stretch:112%;font-weight:800}
-.rb span{color:var(--mute);font-size:13px;font-weight:500;white-space:nowrap}
-.rb[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.rb[aria-pressed=true] b{background:var(--accent);color:#fff}
-.rb[aria-pressed=true] span{color:inherit;opacity:.75}
-.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px 32px;padding-top:6px}
-.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding-bottom:10px}
-.bar strong{font-stretch:112%;font-weight:800;font-size:20px;margin-right:auto}
-.ctl{display:flex;align-items:center;gap:6px}
-.ic{min-width:44px;height:42px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:6px;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer;padding:0 10px}
-.ic:hover{background:var(--zone)}
-button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-#ctr{font-variant-numeric:tabular-nums;min-width:4.2em;text-align:center;font-weight:700;white-space:nowrap}
-.view{height:clamp(380px,64vh,720px);overflow:auto;border-top:3px solid var(--ink);border-bottom:1px solid var(--line);overscroll-behavior:contain}
-#map{display:block}
-.now{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;padding:14px 0;border-bottom:1px solid var(--line);min-height:100px}
-.now .n{font-stretch:112%;font-weight:800;font-size:48px;line-height:.9;color:var(--accent);min-width:1.3em;font-variant-numeric:tabular-nums}
-.now h3{margin:0 0 4px;font-size:18px;line-height:1.3}
-.now p{margin:0;color:var(--mute);max-width:74ch}
-.key{display:flex;flex-wrap:wrap;gap:6px 20px;list-style:none;padding:10px 0 0;margin:0;font-size:13px;color:var(--mute)}
-.key i{display:inline-block;vertical-align:middle;margin-right:6px}
-.steps{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow:auto}
-.steps h2{font-stretch:112%;font-weight:800;font-size:26px;line-height:1.1;margin:0 0 6px}
-.steps>p{margin:0 0 12px;color:var(--mute);font-size:15px}
-.steps ol{list-style:none;margin:0;padding:0;border-top:3px solid var(--ink)}
-.steps li button{display:grid;grid-template-columns:40px minmax(0,1fr);gap:8px;align-items:baseline;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 6px;color:var(--ink);font-family:inherit;font-size:15px;line-height:1.35;cursor:pointer;min-height:44px}
-.steps li button:hover{background:var(--zone)}
-.sn{font-stretch:112%;font-weight:800;font-size:22px;line-height:1;color:var(--mute);font-variant-numeric:tabular-nums}
-.steps li button[aria-current]{background:var(--zone)}
-.steps li button[aria-current] .sn{color:var(--accent)}
-.steps li button[aria-current] .sh{font-weight:700}
-.notes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 48px}
-.notes h2{font-stretch:112%;font-weight:800;font-size:24px;line-height:1.15;margin:0 0 10px;border-top:3px solid var(--ink);padding-top:10px}
-.notes ul{margin:0;padding-left:1.1em}
-.notes li{margin-bottom:8px;max-width:70ch}
-.notes p{margin:0 0 10px;max-width:70ch}
-.mute{color:var(--mute)}
-code{font-size:.92em;overflow-wrap:anywhere}
-.zone.z1{fill:var(--zone)}.zone.z2{fill:var(--zone2)}.zone.z0{fill:none;stroke:var(--line);stroke-dasharray:5 5}
-.zl{font-weight:700;font-size:14px;font-stretch:112%;fill:var(--ink)}
-.edge{fill:none;stroke:var(--line);stroke-width:1.5;stroke-linejoin:round}
-.edge.dash{stroke-dasharray:6 5}
-.routed .edge{opacity:.2}
-.routed .edge.on{opacity:1;stroke:var(--ink);stroke-width:2.2}
-.routed .edge.cur{stroke:var(--accent);stroke-width:3.6}
-.el{font-size:11.5px;font-style:italic;fill:var(--mute);paint-order:stroke;stroke-width:4px;stroke-linejoin:round}
-.routed .el{opacity:.3}.routed .el.on{opacity:1}
-.node rect{fill:var(--card);stroke:var(--ink);stroke-width:1.2}
-.gl{font-weight:700;fill:var(--ink)}
-.bt{font-size:13px;font-weight:700;fill:var(--ink)}.bs{font-size:11.5px;fill:var(--mute)}
-.lb{font-size:12.5px;fill:var(--ink);paint-order:stroke;stroke-width:4px;stroke-linejoin:round}
-.dot.r{fill:var(--red)}.dot.b{fill:var(--blue)}
-.routed .node{opacity:.3}.routed .node.on{opacity:1}
-.node.cur rect{stroke:var(--accent);stroke-width:2.8;fill:color-mix(in srgb,var(--accent) 10%,var(--card))}
-.node.cur .gl,.node.cur .bt{fill:var(--accent)}
-.node.cur .lb{font-weight:700}
-#tok{fill:var(--accent);stroke:var(--bg);stroke-width:3}
-@media(max-width:1020px){.main{grid-template-columns:minmax(0,1fr)}.steps{position:static;max-height:none}.head{grid-template-columns:minmax(0,1fr)}.notes{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.view{height:56vh}.stats dt{font-size:34px}.stats dd{font-size:13px}.bar strong{width:100%}.now .n{font-size:38px}}
-@media(prefers-reduced-motion:reduce){#tok{display:none}}
-</style>
-</head>
-<body>
-<header class="band wrap head">
-  <div>
-    <h1>How a request travels through Publishing</h1>
-    <p class="lede">The architecture from <code>architecture 2.png</code>, redrawn. Pick a route and step through it. The map pans to each hop and marks it in red.</p>
-  </div>
-  <dl class="stats">
-    <div><dt>4</dt><dd>AWS accounts, plus the DMZ VPC</dd></div>
-    <div><dt>3</dt><dd>ways in: PIP API, Salesforce ESS, MMR feeds</dd></div>
-    <div><dt>2</dt><dd>ways out: data.fca.org.uk and FCA dashboards</dd></div>
-  </dl>
-</header>
-
-<nav class="routes wrap" id="routes" aria-label="Routes"></nav>
-
-<main class="band wrap main">
-  <section>
-    <div class="bar">
-      <strong id="rname"></strong>
-      <span class="ctl">
-        <button class="ic" id="prev" type="button" aria-label="Previous hop">←</button>
-        <span id="ctr" aria-live="polite"></span>
-        <button class="ic" id="next" type="button" aria-label="Next hop">→</button>
-        <button class="ic" id="play" type="button">Play</button>
-      </span>
-      <span class="ctl">
-        <button class="ic" id="zo" type="button" aria-label="Zoom out">−</button>
-        <button class="ic" id="zf" type="button">Fit</button>
-        <button class="ic" id="zi" type="button" aria-label="Zoom in">+</button>
-      </span>
-    </div>
-    <div class="view" id="view">
-      <svg id="map" viewBox="0 0 1620 1040" role="img" aria-label="Architecture map of the Publishing platform across the MMR, MMR MFT, DCPG MFT and Publishing AWS accounts, with the selected route highlighted"></svg>
-    </div>
-    <div class="now" aria-live="polite"><span class="n" id="nn"></span><div><h3 id="nh"></h3><p id="nd"></p></div></div>
-    <ul class="key">
-      <li><i style="width:26px;border-top:4px solid var(--accent)"></i>Current hop</li>
-      <li><i style="width:26px;border-top:2px solid var(--ink)"></i>Rest of the route</li>
-      <li><i style="width:26px;border-top:2px dashed var(--line)"></i>Inferred link</li>
-      <li><i style="width:9px;height:9px;border-radius:50%;background:var(--red)"></i>MFT red bucket</li>
-      <li><i style="width:9px;height:9px;border-radius:50%;background:var(--blue)"></i>MFT blue bucket</li>
-    </ul>
-  </section>
-  <aside class="steps">
-    <h2 id="rt"></h2>
-    <p id="rs"></p>
-    <ol id="list"></ol>
-  </aside>
-</main>
-
-<section class="band wrap notes">
-  <div>
-    <h2>Worth confirming with the team</h2>
-    <ul>
-      <li>Do the red and blue MFT buckets mean scan, then release? Every upload goes red to blue, but the original diagram doesn't say what happens between them.</li>
-      <li>Where do the quarantine, orphan and Amana handlers write their results? Their output lines are hard to trace in the photo, so they're left off.</li>
-      <li>What does <code>nsm-ess-ec2</code> exchange with Salesforce, and is it the service that sends filings to Amana?</li>
-      <li>The DCPG SNS topic feeding the Amana handlers is my reading of the photo (dashed on the map).</li>
-    </ul>
-  </div>
-  <div>
-    <h2>Reading the map</h2>
-    <p>Bucket, queue and service names are as written in the original. The badges are my shorthand: λ Lambda, FG Fargate, EB EventBridge, OS OpenSearch, OSD OpenSearch Dashboards, CF Cloudflare, APG Apigee Edge, DD Datadog, XB Amana XBRL, GL Glue, RS Redshift, TB Tableau.</p>
-    <p class="mute">Lines were rerouted so every hop can be traced, so positions roughly follow the original but aren't exact. Use the arrow keys or the stop list to step through a route.</p>
-  </div>
-</section>
-
-<script>
-{
-const $=s=>document.querySelector(s);
-const W=1620,H=1040;
-const Z=[
- {x:190,y:28,w:145,h:380,l:['DMZ VPC','MMR account'],f:'z1'},
- {x:360,y:28,w:680,h:562,l:['MMR account'],f:'z1'},
- {x:360,y:640,w:540,h:380,l:['MMR MFT account'],f:'z1'},
- {x:930,y:760,w:300,h:260,l:['DCPG MFT account'],f:'z1',end:1},
- {x:1110,y:180,w:490,h:540,l:['Publishing account'],f:'z2'},
- {x:1260,y:760,w:340,h:260,l:['Platform tooling'],f:'z0'}
-];
-const N={
- pips:{x:90,y:70,g:'USR',l:['PIPs'],p:'r'},
- dns:{x:90,y:200,g:'DNS',l:['Cloudflare','DNS'],p:'l'},
- cfwaf:{x:160,y:140,g:'WAF',l:['Cloudflare','WAF'],p:'t'},
- apigee:{x:90,y:330,g:'APG',l:['Apigee Edge (OAuth2)','/token /announcements','/feedback'],p:'b'},
- feeds:{x:90,y:520,g:'MMR',l:['MMR feeds','FIRDS, FITRS, CRA, STS'],p:'b'},
- sf:{x:90,y:760,g:'ESS',l:['Salesforce','ESS portal'],p:'b'},
- waf:{x:265,y:90,g:'WAF',l:['WAF'],p:'l'},
- alb1:{x:265,y:200,g:'ALB',l:['ALB'],p:'r'},
- outer:{x:265,y:320,g:'FG',l:['Fargate','outer API'],p:'b'},
- inner:{x:430,y:130,g:'FG',l:['Fargate','inner API'],p:'b'},
- aurora:{x:650,y:175,s:36,g:'RDS',l:['Aurora RDS'],p:'b'},
- glue:{x:700,y:75,g:'GL',l:['Glue'],p:'b'},
- redshift:{x:770,y:75,g:'RS',l:['Redshift'],p:'b'},
- tableau:{x:840,y:75,g:'TB',l:['Tableau'],p:'b'},
- ebA:{x:900,y:62,g:'EB',l:['EventBridge'],p:'r'},
- audit:{x:900,y:135,g:'λ',l:['apigee-log-','audit-handler'],p:'b'},
- ebD:{x:790,y:215,g:'EB',l:['EventBridge'],p:'b'},
- doch:{x:885,y:215,g:'λ',l:['document-text-','handler'],p:'b'},
- docs3:{x:980,y:215,g:'S3',l:['document-','text-s3'],p:'b'},
- nsm:{x:450,y:280,w:130,h:44,l:['NSM PIP parser','Step Functions']},
- lam:{x:575,y:280,g:'λ',l:['Lambda'],p:'t'},
- pub:{x:760,y:285,w:100,h:40,l:['Publish S3']},
- snsP:{x:860,y:275,g:'SNS',l:['SNS'],p:'b'},
- snsI:{x:430,y:430,g:'SNS',l:['SNS'],p:'l'},
- pips3:{x:430,y:505,g:'S3',l:['mmr-nsm-pip-','datafeeds-s3'],p:'r'},
- amanah:{x:575,y:440,w:120,h:44,l:['Amana handlers','Step Functions']},
- snsE:{x:660,y:470,g:'SNS',l:['SNS'],p:'r'},
- essl:{x:740,y:470,g:'λ',l:['ESS pull','handler'],p:'b'},
- alb2:{x:740,y:395,g:'ALB',l:['ALB'],p:'l'},
- asg:{x:830,y:395,s:36,g:'EC2',l:['nsm-ess-ec2','EC2 ASG'],p:'r'},
- quar:{x:950,y:395,g:'λ',l:['Quarantine','handler'],p:'b'},
- orph:{x:950,y:480,g:'λ',l:['Orphan','handler'],p:'b'},
- sfs3:{x:660,y:545,g:'S3',l:['nsm-','salesforce-s3'],p:'b'},
- pipblue:{x:430,y:700,g:'S3',c:'b',l:['mft-mie-nsm-pip-','datafeeds-blue'],p:'b'},
- pipred:{x:570,y:700,g:'S3',c:'r',l:['mft-mie-nsm-pip-','datafeeds-red'],p:'b'},
- sfland:{x:430,y:850,g:'S3',c:'r',l:['ingest-nsm-','salesforce-landing'],p:'b'},
- sfred:{x:570,y:850,g:'S3',c:'r',l:['mft-mie-nsm-','salesforce-red'],p:'b'},
- sfblue:{x:700,y:850,g:'S3',c:'b',l:['mft-mie-nsm-','salesforce-blue'],p:'b'},
- qs3:{x:780,y:700,g:'S3',c:'r',l:['mft-platform-','quarantine-s3'],p:'b'},
- snsQ:{x:860,y:700,g:'SNS',l:['SNS'],p:'b'},
- os3:{x:780,y:780,g:'S3',c:'r',l:['mft-platform-','orphan-s3'],p:'b'},
- snsO:{x:860,y:780,g:'SNS',l:['SNS'],p:'b'},
- amana:{x:1050,y:640,g:'XB',l:['Amana XBRL','external'],p:'b'},
- dsns:{x:970,y:806,g:'SNS',l:['SNS'],p:'r'},
- tblue:{x:970,y:860,g:'S3',c:'b',l:['blue'],p:'b'},
- tred:{x:1060,y:860,g:'S3',c:'r',l:['red'],p:'b'},
- tland:{x:1160,y:860,g:'S3',l:['translation','landing'],p:'b'},
- vblue:{x:970,y:950,g:'S3',c:'b',l:['blue'],p:'b'},
- vred:{x:1060,y:950,g:'S3',c:'r',l:['red'],p:'b'},
- vland:{x:1160,y:950,g:'S3',l:['validation','landing'],p:'b'},
- datadog:{x:1100,y:90,g:'DD',l:['Datadog'],p:'b'},
- fca:{x:1240,y:90,g:'USR',l:['FCA users'],p:'l'},
- cfedge:{x:1390,y:90,g:'CF',l:['Cloudflare','data.fca.org.uk'],p:'t'},
- public:{x:1500,y:90,g:'USR',l:['Public','users'],p:'r'},
- dash:{x:1240,y:250,g:'OSD',l:['OpenSearch','dashboard'],p:'l'},
- cfs3:{x:1340,y:330,g:'S3',l:['Cloudflare S3','data.fca.org.uk'],p:'r'},
- waf2:{x:1500,y:300,g:'WAF',l:['AWS WAF'],p:'r'},
- os:{x:1400,y:440,g:'OS',l:['AWS OpenSearch'],p:'t'},
- apigw:{x:1500,y:440,g:'API',l:['API','Gateway'],p:'r'},
- apil:{x:1500,y:600,g:'λ',l:['API','Lambdas'],p:'r'},
- ei:{x:1180,y:470,g:'λ',l:['Event inventory','handler'],p:'b'},
- ddb:{x:1180,y:570,g:'DDB',l:['DynamoDB'],p:'b'},
- staging:{x:1156,y:670,g:'S3',l:['Staging S3'],p:'b'},
- ing:{x:1360,y:670,w:150,h:44,l:['Data ingestion','Step Functions λs']},
- gh:{x:1310,y:820,g:'GH',l:['GitHub'],p:'b'},
- sm:{x:1400,y:820,g:'SM',l:['Secrets','Manager'],p:'b'},
- ps:{x:1490,y:820,g:'PS',l:['Parameter','Store'],p:'b'},
- ecr:{x:1570,y:820,g:'ECR',l:['ECR'],p:'b'},
- jk:{x:1310,y:920,g:'JK',l:['Jenkins'],p:'b'},
- nx:{x:1400,y:920,g:'NX',l:['Nexus'],p:'b'},
- ga:{x:1490,y:920,g:'GA',l:['Google','Analytics'],p:'b'}
-};
-const E={};
-const ed=(id,f,t,p,o)=>{E[id]=Object.assign({f:f,t:t,p:p},o||{})};
-ed('e1','pips','dns',[[90,84],[90,186]],{bi:1});
-ed('e2','dns','cfwaf',[[104,192],[160,192],[160,154]]);
-ed('e3','dns','apigee',[[90,214],[90,316]],{bi:1});
-ed('e4','apigee','alb1',[[104,330],[185,330],[185,206],[251,206]],{bi:1});
-ed('e5','alb1','waf',[[265,186],[265,104]]);
-ed('e6','alb1','outer',[[265,214],[265,306]]);
-ed('e7','outer','inner',[[279,314],[370,314],[370,130],[416,130]],{bi:1});
-ed('e8','inner','aurora',[[444,130],[600,130],[600,165],[632,165]],{bi:1,lb:['audit metadata',522,123]});
-ed('e9','outer','pipred',[[279,328],[315,328],[315,625],[570,625],[570,686]],{lb:['MFT upload',308,580,'end']});
-ed('e10','pipred','pipblue',[[556,700],[444,700]]);
-ed('e11','pipblue','pips3',[[430,686],[430,519]]);
-ed('e12','pips3','snsI',[[430,491],[430,444]]);
-ed('e13','snsI','lam',[[430,416],[430,380],[575,380],[575,294]]);
-ed('e14','lam','nsm',[[561,280],[515,280]]);
-ed('e15','nsm','aurora',[[480,258],[480,185],[632,185]],{bi:1,lb:['validation & feedback',556,179]});
-ed('e16','nsm','pub',[[500,302],[500,330],[725,330],[725,305]]);
-ed('e17','feeds','pub',[[104,520],[345,520],[345,345],[745,345],[745,305]]);
-ed('e18','pub','snsP',[[810,275],[846,275]]);
-ed('e19','snsP','ei',[[874,275],[1080,275],[1080,470],[1166,470]]);
-ed('e20','pub','staging',[[810,298],[835,298],[835,322],[1100,322],[1100,670],[1142,670]]);
-ed('e21','ei','ddb',[[1180,484],[1180,556]]);
-ed('e22','ei','ing',[[1194,470],[1310,470],[1310,648]]);
-ed('e23','staging','ing',[[1170,670],[1285,670]]);
-ed('e24','ing','os',[[1400,648],[1400,454]],{lb:['index',1394,560,'end']});
-ed('e25','ing','cfs3',[[1340,648],[1340,344]],{lb:['static docs',1334,560,'end']});
-ed('e26','cfs3','cfedge',[[1340,316],[1340,160],[1382,160],[1382,104]]);
-ed('e27','public','cfedge',[[1486,90],[1404,90]]);
-ed('e28','public','waf2',[[1508,104],[1508,286]]);
-ed('e29','cfedge','waf2',[[1398,104],[1398,200],[1492,200],[1492,286]]);
-ed('e30','waf2','apigw',[[1500,314],[1500,426]]);
-ed('e31','apigw','apil',[[1500,454],[1500,586]],{bi:1});
-ed('e32','apil','os',[[1486,600],[1440,600],[1440,440],[1414,440]],{bi:1,lb:['search',1446,530,'start']});
-ed('e33','os','dash',[[1386,448],[1240,448],[1240,264]],{lb:['read-only',1246,380,'start']});
-ed('e34','dash','fca',[[1240,236],[1240,104]]);
-ed('e35','doch','os',[[893,201],[893,192],[1060,192],[1060,432],[1386,432]]);
-ed('e36','ebD','doch',[[804,215],[871,215]]);
-ed('e37','doch','docs3',[[899,215],[966,215]]);
-ed('e38','doch','aurora',[[877,201],[877,188],[668,188]]);
-ed('e39','ebA','audit',[[900,76],[900,121]]);
-ed('e40','datadog','audit',[[1086,90],[1030,90],[1030,135],[914,135]]);
-ed('e41','audit','aurora',[[886,135],[760,135],[760,165],[668,165]]);
-ed('e42','aurora','glue',[[650,157],[650,75],[686,75]]);
-ed('e43','glue','redshift',[[714,75],[756,75]]);
-ed('e44','redshift','tableau',[[784,75],[826,75]]);
-ed('e45','sf','sfland',[[104,760],[250,760],[250,850],[416,850]],{lb:['MFT upload',178,752]});
-ed('e46','sfland','sfred',[[444,850],[556,850]]);
-ed('e47','sfred','sfblue',[[584,850],[686,850]]);
-ed('e48','sfblue','sfs3',[[714,850],[740,850],[740,545],[674,545]]);
-ed('e49','sfs3','snsE',[[660,531],[660,484]]);
-ed('e50','snsE','essl',[[674,470],[726,470]]);
-ed('e51','essl','alb2',[[740,456],[740,409]]);
-ed('e52','alb2','asg',[[754,395],[812,395]]);
-ed('e53','sf','asg',[[90,746],[90,605],[822,605],[822,413]],{bi:1});
-ed('e54','asg','pub',[[838,377],[838,350],[790,350],[790,305]]);
-ed('e55','asg','aurora',[[822,377],[822,362],[660,362],[660,193]]);
-ed('e56','pipred','qs3',[[584,700],[766,700]],{lb:['quarantine files',675,692]});
-ed('e57','sfred','os3',[[570,836],[570,780],[766,780]],{lb:['orphan files',668,772]});
-ed('e58','qs3','snsQ',[[794,700],[846,700]]);
-ed('e59','os3','snsO',[[794,780],[846,780]]);
-ed('e60','snsQ','quar',[[874,700],[995,700],[995,395],[964,395]]);
-ed('e61','snsO','orph',[[874,780],[1010,780],[1010,480],[964,480]]);
-ed('e62','asg','amana',[[840,413],[840,596],[1050,596],[1050,626]]);
-ed('e63','amana','tland',[[1064,640],[1245,640],[1245,860],[1174,860]]);
-ed('e64','amana','vland',[[1064,640],[1245,640],[1245,950],[1174,950]]);
-ed('e65','tland','tred',[[1146,860],[1074,860]]);
-ed('e66','tred','tblue',[[1046,860],[984,860]]);
-ed('e67','vland','vred',[[1146,950],[1074,950]]);
-ed('e68','vred','vblue',[[1046,950],[984,950]]);
-ed('e69','tblue','dsns',[[970,846],[970,820]]);
-ed('e70','vblue','dsns',[[956,950],[945,950],[945,806],[956,806]]);
-ed('e71','dsns','amanah',[[970,792],[970,750],[915,750],[915,615],[600,615],[600,462]],{dash:1});
-
-const R=[
- {k:'A',n:'End to end',s:'One PIP announcement, from submission to a member of the public finding it on data.fca.org.uk.',steps:[
-  {h:'PIP → Cloudflare DNS → Apigee',d:'The PIP’s system resolves the FCA API through Cloudflare, then gets an OAuth2 token from Apigee’s /token endpoint.',e:['e1','e3']},
-  {h:'Apigee → ALB → Fargate outer API',d:'With the token it calls /announcements. Apigee forwards the call into the DMZ VPC, where AWS WAF guards the ALB in front of the outer API.',e:['e4','e5','e6']},
-  {h:'Outer API → inner API → Aurora',d:'The outer API hands over to the inner API inside the MMR account, which stores the submission’s audit metadata in Aurora.',e:['e7','e8']},
-  {h:'MFT: red bucket → blue bucket → data-feed S3',d:'The file goes by managed file transfer. It lands in a red bucket, moves to blue once cleared, then into mmr-nsm-pip-datafeeds-s3.',e:['e9','e10','e11']},
-  {h:'S3 → SNS → Lambda → NSM PIP parser',d:'The S3 event goes through SNS to a Lambda that starts the parser Step Function. It validates the file and writes feedback to Aurora, which the PIP later reads through /feedback.',e:['e12','e13','e14','e15']},
-  {h:'Parser → Publish S3',d:'Accepted documents are written to Publish S3, the handover point between the MMR and Publishing accounts.',e:['e16']},
-  {h:'Publish S3 → Publishing account',d:'An SNS event triggers the event inventory handler, which records it in DynamoDB. The file is copied to Staging S3.',e:['e18','e19','e21','e20']},
-  {h:'Ingestion → OpenSearch and Cloudflare S3',d:'The data ingestion Step Function indexes the metadata as JSON in OpenSearch and publishes the static document to Cloudflare S3.',e:['e22','e23','e24','e25']},
-  {h:'Public search → WAF → API Gateway → Lambdas → OpenSearch',d:'A visitor searches on data.fca.org.uk. The call passes Cloudflare and AWS WAF, then API Gateway runs the API Lambdas, which query OpenSearch and return the results.',e:['e27','e29','e30','e31','e32']},
-  {h:'Cloudflare S3 → Cloudflare → visitor',d:'Opening a result downloads the document as a static file from Cloudflare S3 through Cloudflare.',e:['e26']}
- ]},
- {k:'B',n:'PIP submission',s:'How a primary information provider’s API call and file get into the MMR account.',steps:[
-  {h:'PIP → Cloudflare DNS',d:'Primary information providers call the FCA API host, which Cloudflare DNS resolves.',e:['e1']},
-  {h:'Cloudflare WAF',d:'Cloudflare’s web application firewall screens the traffic at the edge.',e:['e2']},
-  {h:'Cloudflare → Apigee Edge',d:'Apigee is the API front door. /token issues an OAuth2 token, /announcements takes submissions and /feedback returns results.',e:['e3']},
-  {h:'Apigee → ALB with AWS WAF',d:'Apigee forwards into the DMZ VPC. The ALB there has its own AWS WAF.',e:['e4','e5']},
-  {h:'ALB → Fargate outer API',d:'The outer API is the only service exposed in the DMZ.',e:['e6']},
-  {h:'Outer API ↔ inner API ↔ Aurora',d:'Audit metadata is written to Aurora. /feedback reads validation results back along the same path.',e:['e7','e8']},
-  {h:'Outer API → MFT red bucket → blue bucket',d:'The announcement file is uploaded through MFT into the red bucket and moved to blue once it passes checks.',e:['e9','e10']},
-  {h:'Blue → data-feed S3 → SNS → Lambda',d:'Landing in mmr-nsm-pip-datafeeds-s3 raises an event, which SNS passes to a Lambda.',e:['e11','e12','e13']},
-  {h:'Lambda → NSM PIP parser ↔ Aurora',d:'The Step Function parses and validates the file and saves validation feedback in Aurora.',e:['e14','e15']},
-  {h:'Parser → Publish S3',d:'Valid documents go to Publish S3. Route F takes over from there.',e:['e16']}
- ]},
- {k:'C',n:'Salesforce ESS',s:'Supporting documents uploaded through the Salesforce ESS portal.',steps:[
-  {h:'ESS portal → landing bucket',d:'Files uploaded in the Salesforce ESS portal arrive by MFT in ingest-nsm-salesforce-landing.',e:['e45']},
-  {h:'Landing → red → blue',d:'They go through the same red-to-blue clearance as PIP files.',e:['e46','e47']},
-  {h:'Blue → nsm-salesforce-s3 → SNS',d:'The cleared file lands in the MMR account and raises an SNS event.',e:['e48','e49']},
-  {h:'SNS → ESS pull handler → ALB → nsm-ess-ec2',d:'A Lambda passes the job through an internal ALB to the EC2 auto-scaling group.',e:['e50','e51','e52']},
-  {h:'nsm-ess-ec2 ↔ Salesforce',d:'The EC2 service also talks to Salesforce directly (the blue line in the original), probably to fetch the case details.',e:['e53']},
-  {h:'nsm-ess-ec2 → Aurora and Publish S3',d:'It records the result in Aurora and writes the document to Publish S3.',e:['e55','e54']},
-  {h:'Publish S3 → Publishing account',d:'From here the document follows route F.',e:['e18','e19','e20']}
- ]},
- {k:'D',n:'MMR feeds',s:'FIRDS, FITRS, CRA and STS data going straight to publishing.',steps:[
-  {h:'FIRDS, FITRS, CRA, STS → Publish S3',d:'These MMR datasets write straight into Publish S3 (the green lines in the original). As drawn, they skip Apigee and MFT.',e:['e17']},
-  {h:'Publish S3 → inventory and staging',d:'Each object raises an SNS event for the event inventory handler and is copied to Staging S3.',e:['e18','e19','e21','e20']},
-  {h:'Ingestion → OpenSearch and Cloudflare S3',d:'Indexed for search and published as static files, like every other document.',e:['e22','e23','e24','e25']}
- ]},
- {k:'E',n:'Amana XBRL',s:'XBRL filings sent out for translation and validation, and the results coming back.',steps:[
-  {h:'nsm-ess-ec2 → Amana XBRL',d:'Filings go out to Amana, an external XBRL service. The bucket names point to translation and validation.',e:['e62']},
-  {h:'Amana → DCPG landing buckets',d:'Results come back by MFT into two landing buckets in the DCPG MFT account, one for translation and one for validation.',e:['e63','e64']},
-  {h:'Landing → red → blue',d:'Each result passes the same red-to-blue step.',e:['e65','e66','e67','e68']},
-  {h:'Blue buckets → SNS',d:'Both blue buckets publish to one SNS topic.',e:['e69','e70']},
-  {h:'SNS → Amana handlers (inferred)',d:'A Step Function in the MMR account processes the results. This link is hard to trace in the photo, so it’s dashed, and where the handlers write next isn’t shown.',e:['e71']}
- ]},
- {k:'F',n:'Publish and index',s:'What the Publishing account does with everything that lands in Publish S3.',steps:[
-  {h:'Publish S3 → SNS → event inventory → DynamoDB',d:'Each new object raises an SNS event. The event inventory handler records it in DynamoDB.',e:['e18','e19','e21']},
-  {h:'Publish S3 → Staging S3',d:'The object is copied across into the Publishing account’s Staging S3.',e:['e20']},
-  {h:'Inventory and staging → ingestion Step Functions',d:'The data ingestion Lambdas pick up the staged file.',e:['e22','e23']},
-  {h:'Ingestion → OpenSearch',d:'Metadata is indexed as JSON so the search API can find it.',e:['e24']},
-  {h:'Ingestion → Cloudflare S3',d:'The document file is published to the bucket served at data.fca.org.uk.',e:['e25']},
-  {h:'EventBridge → document-text handler → OpenSearch',d:'Separately, an EventBridge rule runs the document-text handler. It extracts text into document-text-s3, updates Aurora and pushes the text into OpenSearch.',e:['e36','e37','e38','e35']}
- ]},
- {k:'G',n:'Public search',s:'A visitor’s search and download on data.fca.org.uk.',steps:[
-  {h:'Visitor → Cloudflare',d:'data.fca.org.uk is served through Cloudflare. The badge in the original suggests the front end is an Angular app.',e:['e27']},
-  {h:'Cloudflare → AWS WAF',d:'API calls pass AWS WAF in the Publishing account. The original also draws a direct line from users to the WAF.',e:['e29','e28']},
-  {h:'WAF → API Gateway → API Lambdas',d:'API Gateway invokes the API Lambdas.',e:['e30','e31']},
-  {h:'API Lambdas ↔ OpenSearch',d:'The Lambdas run the search against OpenSearch and send the results back the same way.',e:['e32']},
-  {h:'Cloudflare S3 → Cloudflare → visitor',d:'Documents download as static files from Cloudflare S3 through Cloudflare.',e:['e26']}
- ]},
- {k:'H',n:'FCA internal',s:'Staff dashboards, reporting and the API audit trail.',steps:[
-  {h:'OpenSearch → dashboard → FCA users',d:'FCA staff run read-only queries in OpenSearch Dashboards.',e:['e33','e34']},
-  {h:'Aurora → Glue → Redshift → Tableau',d:'Glue moves data from Aurora into Redshift for reporting in Tableau.',e:['e42','e43','e44']},
-  {h:'Datadog and EventBridge → audit handler → Aurora',d:'An EventBridge rule runs apigee-log-audit-handler, which takes Apigee logs from Datadog and writes the audit trail to Aurora.',e:['e39','e40','e41']}
- ]},
- {k:'I',n:'Quarantine and orphans',s:'Files that fail checks or are marked as orphans.',steps:[
-  {h:'Red bucket → quarantine-s3',d:'Files that fail the checks are moved to mft-platform-quarantine-s3.',e:['e56']},
-  {h:'Red bucket → orphan-s3',d:'Files marked as orphans go to mft-platform-orphan-s3.',e:['e57']},
-  {h:'Quarantine → SNS → handler',d:'The bucket’s SNS topic triggers the quarantine handler Lambda in the MMR account.',e:['e58','e60']},
-  {h:'Orphan → SNS → handler',d:'Same pattern for orphans. Where both handlers write next isn’t clear in the photo.',e:['e59','e61']}
- ]}
-];
-
-const zfill={z1:'var(--zone)',z2:'var(--zone2)'};
-const zoneAt=(x,y)=>{let r=null;for(const z of Z){if(x>=z.x&&x<=z.x+z.w&&y>=z.y&&y<=z.y+z.h)r=z}return r};
-const halo=(x,y)=>{const z=zoneAt(x,y);return z&&zfill[z.f]?zfill[z.f]:'var(--bg)'};
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const pd=p=>'M'+p.map(q=>q[0]+' '+q[1]).join(' L');
-const RM=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-function nodeSVG(id,n){
- let g='<g class="node" id="n-'+id+'">';
- if(n.w){
-  g+='<rect x="'+(n.x-n.w/2)+'" y="'+(n.y-n.h/2)+'" width="'+n.w+'" height="'+n.h+'" rx="6"/>';
-  if(n.l.length>1)g+='<text class="bt" x="'+n.x+'" y="'+(n.y-3)+'" text-anchor="middle">'+esc(n.l[0])+'</text><text class="bs" x="'+n.x+'" y="'+(n.y+13)+'" text-anchor="middle">'+esc(n.l[1])+'</text>';
-  else g+='<text class="bt" x="'+n.x+'" y="'+(n.y+5)+'" text-anchor="middle">'+esc(n.l[0])+'</text>';
-  return g+'</g>';
- }
- const s=n.s||28,fs=n.g.length>2?9.5:n.g.length>1?11:15;
- g+='<rect x="'+(n.x-s/2)+'" y="'+(n.y-s/2)+'" width="'+s+'" height="'+s+'" rx="6"/>';
- g+='<text class="gl" x="'+n.x+'" y="'+(n.y+fs*.36)+'" text-anchor="middle" style="font-size:'+fs+'px">'+esc(n.g)+'</text>';
- if(n.c)g+='<circle class="dot '+n.c+'" cx="'+(n.x+s/2-5)+'" cy="'+(n.y-s/2+5)+'" r="3.5"/>';
- const L=n.l,p=n.p||'b',hs=halo(n.x,n.y);
- let x=n.x,y0,a='middle';
- if(p==='b')y0=n.y+s/2+14;
- else if(p==='t')y0=n.y-s/2-6-(L.length-1)*14;
- else{x=p==='r'?n.x+s/2+6:n.x-s/2-6;a=p==='r'?'start':'end';y0=n.y+4-(L.length-1)*7}
- g+=L.map((t,i)=>'<text class="lb" x="'+x+'" y="'+(y0+i*14)+'" text-anchor="'+a+'" style="stroke:'+hs+'">'+esc(t)+'</text>').join('');
- return g+'</g>';
-}
-
-const svg=$('#map'),view=$('#view');
-let out='<defs>'+['A','B','C'].map((k,i)=>'<marker id="m'+k+'" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="'+(i===2?12:9)+'" markerHeight="'+(i===2?12:9)+'" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var('+['--line','--ink','--accent'][i]+')"/></marker>').join('')+'</defs>';
-out+=Z.map(z=>'<rect class="zone '+z.f+'" x="'+z.x+'" y="'+z.y+'" width="'+z.w+'" height="'+z.h+'" rx="4"/>'+z.l.map((t,i)=>'<text class="zl" x="'+(z.end?z.x+z.w-12:z.x+12)+'" y="'+(z.y+22+i*16)+'" text-anchor="'+(z.end?'end':'start')+'">'+esc(t)+'</text>').join('')).join('');
-out+='<g id="ge">'+Object.keys(E).map(id=>{const e=E[id];return '<path id="'+id+'" class="edge'+(e.dash?' dash':'')+'" d="'+pd(e.p)+'" marker-end="url(#mA)"'+(e.bi?' marker-start="url(#mA)"':'')+'/>'}).join('')+'</g><g id="gt"></g>';
-out+=Object.keys(E).filter(id=>E[id].lb).map(id=>{const b=E[id].lb;return '<text class="el" data-e="'+id+'" x="'+b[1]+'" y="'+b[2]+'" text-anchor="'+(b[3]||'middle')+'" style="stroke:'+halo(b[1],b[2])+'">'+esc(b[0])+'</text>'}).join('');
-out+=Object.keys(N).map(id=>nodeSVG(id,N[id])).join('');
-out+='<circle id="tok" r="8" cx="-40" cy="-40"/>';
-svg.innerHTML=out;
-svg.classList.add('routed');
-const ge=$('#ge'),gt=$('#gt'),tok=$('#tok');
-
-const st={r:0,s:0};
-let z=1,fit=.5,raf=0,timer=0;
-
-$('#routes').innerHTML=R.map((r,i)=>'<button type="button" class="rb" data-r="'+i+'" aria-pressed="false"><b>'+r.k+'</b>'+esc(r.n)+'<span>'+r.steps.length+' hops</span></button>').join('');
-
-function stepNodes(step){const s=new Set();step.e.forEach(id=>{s.add(E[id].f);s.add(E[id].t)});return s}
-
-function setZoom(nz,keep){
- const cx=(view.scrollLeft+view.clientWidth/2)/z,cy=(view.scrollTop+view.clientHeight/2)/z;
- z=Math.min(2.2,Math.max(fit,nz));
- svg.style.width=(W*z)+'px';svg.style.height=(H*z)+'px';
- if(keep){view.scrollLeft=cx*z-view.clientWidth/2;view.scrollTop=cy*z-view.clientHeight/2}
-}
-function pan(smooth){
- const ns=[...stepNodes(R[st.r].steps[st.s])].map(id=>N[id]);
- const xs=ns.map(n=>n.x),ys=ns.map(n=>n.y);
- const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
- view.scrollTo({left:cx*z-view.clientWidth/2,top:cy*z-view.clientHeight/2,behavior:smooth&&!RM?'smooth':'auto'});
-}
-function anim(ids){
- cancelAnimationFrame(raf);
- if(RM){tok.setAttribute('cx',-40);return}
- const segs=[];let L=0;
- ids.forEach(id=>{const p=E[id].p;for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);segs.push([a,b,l]);L+=l}});
- const dur=Math.max(1100,L/0.38),gap=700,t0=performance.now();
- const f=now=>{
-  const el=now-t0,done=el>4*(dur+gap);
-  const t=done?dur:el%(dur+gap);
-  let s=Math.min(1,t/dur)*L,i=0;
-  while(i<segs.length-1&&s>segs[i][2]){s-=segs[i][2];i++}
-  const a=segs[i][0],b=segs[i][1],l=segs[i][2],k=l?Math.min(1,s/l):1;
-  tok.setAttribute('cx',a[0]+(b[0]-a[0])*k);tok.setAttribute('cy',a[1]+(b[1]-a[1])*k);
-  if(!done)raf=requestAnimationFrame(f);
- };
- raf=requestAnimationFrame(f);
-}
-function apply(smooth){
- const r=R[st.r],step=r.steps[st.s];
- const on=new Set(r.steps.flatMap(x=>x.e)),cur=new Set(step.e);
- const nOn=new Set(),nCur=stepNodes(step);
- on.forEach(id=>{nOn.add(E[id].f);nOn.add(E[id].t)});
- Object.keys(E).forEach(id=>{
-  const el=document.getElementById(id),c=cur.has(id),o=on.has(id),m=c?'mC':o?'mB':'mA';
-  el.classList.toggle('on',o);el.classList.toggle('cur',c);
-  el.setAttribute('marker-end','url(#'+m+')');
-  if(E[id].bi)el.setAttribute('marker-start','url(#'+m+')');
-  (c?gt:ge).appendChild(el);
- });
- svg.querySelectorAll('.el').forEach(t=>t.classList.toggle('on',on.has(t.dataset.e)));
- Object.keys(N).forEach(id=>{const el=document.getElementById('n-'+id);el.classList.toggle('on',nOn.has(id));el.classList.toggle('cur',nCur.has(id))});
- $('#rname').textContent=r.k+' · '+r.n;
- $('#ctr').textContent=(st.s+1)+' / '+r.steps.length;
- $('#nn').textContent=st.s+1;$('#nh').textContent=step.h;$('#nd').textContent=step.d;
- $('#rt').textContent=r.n;$('#rs').textContent=r.s;
- $('#list').innerHTML=r.steps.map((x,i)=>'<li><button type="button" data-i="'+i+'"'+(i===st.s?' aria-current="step"':'')+'><span class="sn">'+(i+1)+'</span><span class="sh">'+esc(x.h)+'</span></button></li>').join('');
- document.querySelectorAll('.rb').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.r===st.r)));
- $('#prev').disabled=st.s===0;$('#next').disabled=st.s===r.steps.length-1;
- pan(smooth);anim(step.e);
-}
-function stop(){clearInterval(timer);timer=0;$('#play').textContent='Play'}
-function go(i){const n=R[st.r].steps.length;st.s=Math.max(0,Math.min(n-1,i));apply(true)}
-
-$('#routes').addEventListener('click',e=>{const b=e.target.closest('.rb');if(!b)return;stop();st.r=+b.dataset.r;st.s=0;apply(true)});
-$('#list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;stop();go(+b.dataset.i)});
-$('#prev').addEventListener('click',()=>{stop();go(st.s-1)});
-$('#next').addEventListener('click',()=>{stop();go(st.s+1)});
-$('#play').addEventListener('click',()=>{
- if(timer)return stop();
- if(st.s>=R[st.r].steps.length-1)go(0);
- $('#play').textContent='Pause';
- timer=setInterval(()=>{const n=R[st.r].steps.length;if(st.s<n-1)go(st.s+1);if(st.s>=n-1)stop()},3200);
-});
-$('#zi').addEventListener('click',()=>setZoom(z*1.25,true));
-$('#zo').addEventListener('click',()=>setZoom(z/1.25,true));
-$('#zf').addEventListener('click',()=>{setZoom(fit,false);view.scrollTo({left:0,top:0})});
-document.addEventListener('keydown',e=>{
- if(e.target.closest&&e.target.closest('input,textarea,select'))return;
- if(e.key==='ArrowRight'){e.preventDefault();stop();go(st.s+1)}
- else if(e.key==='ArrowLeft'){e.preventDefault();stop();go(st.s-1)}
-});
-
-fit=view.clientWidth/W;
-setZoom(Math.max(fit,0.78),false);
-const ro=new ResizeObserver(()=>{const atFit=z<=fit+0.001;fit=view.clientWidth/W;if(atFit||z<fit)setZoom(fit,true)});
-ro.observe(view);
-apply(false);
-}
-</script>
-</body>
-</html>
+claude-standards/
+├── README.md                     Why the repo exists, how to use it, quick start
+├── CLAUDE.md                     Team rules Claude reads in every session
+├── CHANGELOG.md                  What changed in each version
+├── CODEOWNERS                    Who reviews changes (champions)
+├── settings.json                 Permissions + hooks merged into ~/.claude/settings.json
+├── install.sh                    Installer for Mac/Linux/Git Bash (also --uninstall, --restore)
+├── install.ps1                   Same installer for Windows PowerShell
+├── module-ci-snippet.yml         Optional: drift check for a module's CI
+├── .gitlab-ci.yml                This repo's CI (shellcheck + tests)
+├── .gitignore
+│
+├── agents/                       Specialist helpers (5)
+│   ├── code-reviewer.md
+│   ├── aws-security-reviewer.md
+│   ├── event-flow-reviewer.md
+│   ├── java-test-writer.md
+│   └── ui-test-writer.md
+│
+├── commands/                     Slash commands (7)
+│   ├── plan.md                   /plan
+│   ├── new-endpoint.md           /new-endpoint
+│   ├── new-component.md          /new-component
+│   ├── write-tests.md            /write-tests
+│   ├── review-mr.md              /review-mr
+│   ├── fix-a11y.md               /fix-a11y
+│   └── explain-module.md         /explain-module
+│
+├── skills/                       Team skills (3)
+│   ├── aws-core/
+│   │   ├── SKILL.md
+│   │   └── references/
+│   │       ├── sdk-v2-java.md
+│   │       ├── lambda-handlers.md
+│   │       ├── iam-policies.md
+│   │       └── testing-and-investigation.md
+│   ├── aws-api-gateway/
+│   │   ├── SKILL.md
+│   │   └── references/
+│   │       ├── openapi-and-iac.md
+│   │       └── troubleshooting.md
+│   └── kong-gateway/
+│       ├── SKILL.md
+│       └── references/
+│           ├── deck-workflow.md
+│           ├── plugin-baseline.md
+│           └── local-run.md
+│
+├── rules/                        Load only when Claude touches matching files (8)
+│   ├── angular.md
+│   ├── java-spring.md
+│   ├── rest-api.md
+│   ├── sql-mysql.md
+│   ├── aws.md
+│   ├── aws-lambda-events.md
+│   ├── step-functions.md
+│   └── testing.md
+│
+├── hooks/                        Automatic checks (7)
+│   ├── _common.sh                Shared functions
+│   ├── block-secrets.sh          Blocks writing secrets
+│   ├── format-and-lint.sh        Formats each edited file
+│   ├── verify-on-stop.sh         Runs tests before Claude says "done"
+│   ├── readonly-reviewer-bash.sh Keeps reviewers read-only
+│   ├── auto-pull.sh              Updates the clone to the latest release
+│   └── auto-pull.ps1             Same for Windows
+│
+├── config/
+│   ├── team-remotes.conf         Champions fill in the GitLab group
+│   └── sandbox.json              Opt-in sandbox profile
+│
+├── projects/publishing/          Publishing repos only (8)
+│   ├── README.md
+│   ├── CLAUDE.template.md
+│   ├── settings.json             Denies the AWS CLI and deploy commands
+│   ├── docs/
+│   │   └── architecture.md
+│   └── rules/
+│       ├── publishing-api.md
+│       ├── publishing-data-stores.md
+│       ├── publishing-flows.md
+│       └── publishing-s3-mft.md
+│
+├── scripts/                      Installer helpers and optional tools (11)
+│   ├── lib.sh
+│   ├── user-backup.sh            Backup / --restore logic
+│   ├── install-settings.jq
+│   ├── install-marker.jq
+│   ├── merge-lib.jq
+│   ├── merge-user-settings.jq
+│   ├── install-project.sh        Copies the Publishing package into a repo
+│   ├── sync.sh                   Optional module sync
+│   ├── check-drift.sh            Optional module drift check
+│   ├── open-sync-mrs.sh          Optional sync MR bot
+│   └── validate-skills.py        Checks skill folders
+│
+├── docs/                         Guides (12)
+│   ├── onboarding.md
+│   ├── pilot-checklist.md
+│   ├── prompt-tips.md
+│   ├── cost-guide.md
+│   ├── security-limits.md
+│   ├── sandbox.md
+│   ├── reference.md
+│   ├── roadmap.md
+│   ├── module-template-CLAUDE.md
+│   ├── repo-CLAUDE-java.md
+│   ├── repo-CLAUDE-node.md
+│   └── repo-CLAUDE-python.md
+│
+└── tests/
+    └── run.sh                    Test suite (bash tests/run.sh)

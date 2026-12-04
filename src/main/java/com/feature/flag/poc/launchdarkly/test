@@ -1,112 +1,740 @@
-claude-standards/
-├── README.md                     Why the repo exists, how to use it, quick start
-├── CLAUDE.md                     Team rules Claude reads in every session
-├── CHANGELOG.md                  What changed in each version
-├── CODEOWNERS                    Who reviews changes (champions)
-├── settings.json                 Permissions + hooks merged into ~/.claude/settings.json
-├── install.sh                    Installer for Mac/Linux/Git Bash (also --uninstall, --restore)
-├── install.ps1                   Same installer for Windows PowerShell
-├── module-ci-snippet.yml         Optional: drift check for a module's CI
-├── .gitlab-ci.yml                This repo's CI (shellcheck + tests)
-├── .gitignore
-│
-├── agents/                       Specialist helpers (5)
-│   ├── code-reviewer.md
-│   ├── aws-security-reviewer.md
-│   ├── event-flow-reviewer.md
-│   ├── java-test-writer.md
-│   └── ui-test-writer.md
-│
-├── commands/                     Slash commands (7)
-│   ├── plan.md                   /plan
-│   ├── new-endpoint.md           /new-endpoint
-│   ├── new-component.md          /new-component
-│   ├── write-tests.md            /write-tests
-│   ├── review-mr.md              /review-mr
-│   ├── fix-a11y.md               /fix-a11y
-│   └── explain-module.md         /explain-module
-│
-├── skills/                       Team skills (3)
-│   ├── aws-core/
-│   │   ├── SKILL.md
-│   │   └── references/
-│   │       ├── sdk-v2-java.md
-│   │       ├── lambda-handlers.md
-│   │       ├── iam-policies.md
-│   │       └── testing-and-investigation.md
-│   ├── aws-api-gateway/
-│   │   ├── SKILL.md
-│   │   └── references/
-│   │       ├── openapi-and-iac.md
-│   │       └── troubleshooting.md
-│   └── kong-gateway/
-│       ├── SKILL.md
-│       └── references/
-│           ├── deck-workflow.md
-│           ├── plugin-baseline.md
-│           └── local-run.md
-│
-├── rules/                        Load only when Claude touches matching files (8)
-│   ├── angular.md
-│   ├── java-spring.md
-│   ├── rest-api.md
-│   ├── sql-mysql.md
-│   ├── aws.md
-│   ├── aws-lambda-events.md
-│   ├── step-functions.md
-│   └── testing.md
-│
-├── hooks/                        Automatic checks (7)
-│   ├── _common.sh                Shared functions
-│   ├── block-secrets.sh          Blocks writing secrets
-│   ├── format-and-lint.sh        Formats each edited file
-│   ├── verify-on-stop.sh         Runs tests before Claude says "done"
-│   ├── readonly-reviewer-bash.sh Keeps reviewers read-only
-│   ├── auto-pull.sh              Updates the clone to the latest release
-│   └── auto-pull.ps1             Same for Windows
-│
-├── config/
-│   ├── team-remotes.conf         Champions fill in the GitLab group
-│   └── sandbox.json              Opt-in sandbox profile
-│
-├── projects/publishing/          Publishing repos only (8)
-│   ├── README.md
-│   ├── CLAUDE.template.md
-│   ├── settings.json             Denies the AWS CLI and deploy commands
-│   ├── docs/
-│   │   └── architecture.md
-│   └── rules/
-│       ├── publishing-api.md
-│       ├── publishing-data-stores.md
-│       ├── publishing-flows.md
-│       └── publishing-s3-mft.md
-│
-├── scripts/                      Installer helpers and optional tools (11)
-│   ├── lib.sh
-│   ├── user-backup.sh            Backup / --restore logic
-│   ├── install-settings.jq
-│   ├── install-marker.jq
-│   ├── merge-lib.jq
-│   ├── merge-user-settings.jq
-│   ├── install-project.sh        Copies the Publishing package into a repo
-│   ├── sync.sh                   Optional module sync
-│   ├── check-drift.sh            Optional module drift check
-│   ├── open-sync-mrs.sh          Optional sync MR bot
-│   └── validate-skills.py        Checks skill folders
-│
-├── docs/                         Guides (12)
-│   ├── onboarding.md
-│   ├── pilot-checklist.md
-│   ├── prompt-tips.md
-│   ├── cost-guide.md
-│   ├── security-limits.md
-│   ├── sandbox.md
-│   ├── reference.md
-│   ├── roadmap.md
-│   ├── module-template-CLAUDE.md
-│   ├── repo-CLAUDE-java.md
-│   ├── repo-CLAUDE-node.md
-│   └── repo-CLAUDE-python.md
-│
-└── tests/
-    └── run.sh                    Test suite (bash tests/run.sh)
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Publishing onboarding</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a team induction binder people fill in, tick off and hand out
+   IDEA a planning office's induction binder: tabbed dividers, ruled tables, request slips pinned to each page
+   PICTURE the open binder: tab strip on top, the selected tab's table or cards filling the page
+   COLOUR stone ground, black ink, white panels, brick accent; night #171513
+   TYPE Schibsted Grotesk 800 for titles and figures, Schibsted Grotesk for text
+   LAYOUT laptop: title left, your progress right, toolbar, tab strip, tab page; phone: title, progress, tabs scroll sideways, page */
+:root{color-scheme:light;--bg:#e7e4df;--ink:#141210;--mute:#5b564f;--panel:#fff;--line:#cdc8c0;--soft:#f3f1ed;--brick:#c8371e;--brickbg:#f8e3dd;--onbrick:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#171513;--ink:#efebe5;--mute:#aaa49b;--panel:#221f1c;--line:#3b3632;--soft:#2a2623;--brick:#ee6a4e;--brickbg:#3b211b;--onbrick:#141210}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#171513;--ink:#efebe5;--mute:#aaa49b;--panel:#221f1c;--line:#3b3632;--soft:#2a2623;--brick:#ee6a4e;--brickbg:#3b211b;--onbrick:#141210}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+.band{padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin-inline:auto;box-sizing:content-box}
+h1,h2,h3{margin:0;line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+code{font-family:ui-monospace,Consolas,"Cascadia Mono",monospace;font-size:.9em;background:var(--soft);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+.mute{color:var(--mute)}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border:1.5px solid var(--ink);background:var(--panel);border-radius:4px;font-weight:600;font-size:15px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{background:var(--soft)}
+.btn.pri{background:var(--brick);border-color:var(--brick);color:var(--onbrick)}
+.btn:disabled{opacity:.5;cursor:default}
+.mini{min-height:34px;min-width:34px;padding:0 10px;border:1px solid var(--line);background:var(--panel);border-radius:4px;font-size:13px;font-weight:600;cursor:pointer}
+.mini.del{color:var(--brick)}
+.mini:disabled{opacity:.4;cursor:default}
+.ed,.acts{display:none!important}
+body.editing .ed,body.editing .acts{display:inline-flex!important}
+.acts{gap:4px;flex-wrap:wrap}
+.tbc{background:var(--brickbg);color:var(--brick);padding:0 4px;border-radius:3px;font-weight:600}
+.unset{color:var(--mute);font-style:italic;font-size:14px}
+.rt{display:inline-block;font-size:13px;line-height:1.5;padding:0 8px;margin:0 4px 4px 0;border:1px solid var(--line);border-radius:999px;background:var(--soft);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script id="tbl">new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table');c.dataset.l=(t&&t.rows[0].cells[i]&&t.rows[0].cells[i].textContent)||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:24px 48px;align-items:end;padding-block:clamp(24px,3.5vw,44px) 18px}
+h1{font-size:clamp(36px,4.8vw,52px);font-weight:800}
+.lede{margin:12px 0 0;max-width:60ch;font-size:17px}
+.meta{margin:12px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:14px}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:3px 12px;border:1px solid var(--ink);border-radius:999px;background:var(--panel);font-weight:600}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--brick)}
+.me{background:var(--panel);border:1px solid var(--ink);padding:16px 18px;display:grid;gap:10px}
+.pct{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px}
+.pct b{font-size:clamp(42px,5vw,56px);font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.meter{height:10px;background:var(--soft);border:1px solid var(--line)}
+.meter i{display:block;height:100%;width:0;background:var(--brick);transition:width .3s}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg span{flex-basis:100%;font-size:14px;color:var(--mute)}
+.seg button{min-height:40px;padding:0 12px;border:1px solid var(--ink);background:var(--panel);border-radius:999px;font-weight:600;font-size:14px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-bottom:14px}
+.tools input{flex:1 1 220px;max-width:380px;min-height:44px;padding:0 12px;border:1px solid var(--ink);border-radius:4px;background:var(--panel);font-size:16px}
+.tools .sp{flex:1}
+.note{margin:10px 0 0;padding:8px 10px;max-width:62ch;background:var(--brickbg);border-left:3px solid var(--brick);font-size:14px}
+@media (max-width:760px){.top{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="band wrap top">
+  <div>
+    <h1>Publishing onboarding</h1>
+    <p class="lede">Everything a new joiner needs for the FCA Publishing project: what to install, what to request, how to set it up, what to do each day, and who to ask.</p>
+    <p class="meta"><span id="mode" class="pill">Loading…</span><span id="fresh" class="mute"></span></p>
+    <p id="note" class="note" hidden><span id="notetxt"></span> <button type="button" class="mini" data-usefile>Use the file's version</button></p>
+  </div>
+  <div class="me" aria-label="Your progress">
+    <div class="pct"><b id="pct">0%</b><span id="pctl" class="mute">of your checklist done</span></div>
+    <div class="meter"><i id="pbar"></i></div>
+    <div class="seg" id="roles" role="group" aria-label="Your role"><span>I work on</span><button type="button" data-role="all" aria-pressed="true">Everything</button><button type="button" data-role="be" aria-pressed="false">Backend</button><button type="button" data-role="fe" aria-pressed="false">Angular</button><button type="button" data-role="qa" aria-pressed="false">QA</button><button type="button" data-role="ba" aria-pressed="false">BA</button><button type="button" data-role="sm" aria-pressed="false">Scrum Master</button></div>
+  </div>
+</header>
+<div class="band wrap tools">
+  <input id="q" type="search" placeholder="Search all tabs" aria-label="Search all tabs">
+  <span class="sp"></span>
+  <button type="button" id="editbtn" class="btn" aria-pressed="false" hidden>Edit page</button>
+  <button type="button" id="copybtn" class="btn" hidden>Download editable copy</button>
+  <button type="button" id="pubbtn" class="btn pri" hidden>Download read-only HTML</button>
+</div>
+
+<style>
+.tabbar{background:var(--ink)}
+@media (min-width:900px){.tabbar{position:sticky;top:0;z-index:5}}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding-top:10px;scrollbar-width:thin}
+.tab{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border:0;border-radius:6px 6px 0 0;background:transparent;color:var(--bg);font-weight:700;font-size:16px;cursor:pointer}
+.tab:hover{background:color-mix(in srgb,var(--bg) 16%,transparent)}
+.tab[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.tab.addtab{color:var(--bg);border:1px dashed color-mix(in srgb,var(--bg) 50%,transparent);border-bottom:0}
+.cnt{font-size:12px;font-weight:700;background:var(--brick);color:var(--onbrick);border-radius:999px;padding:0 7px;line-height:1.6}
+</style>
+<nav class="tabbar" aria-label="Tabs"><div class="band wrap"><div class="tabs" id="tabs" role="tablist"></div></div></nav>
+
+<style>
+#panel{padding-block:24px 48px}
+.ph{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;margin-bottom:18px}
+.ph h2{font-size:clamp(28px,3.2vw,38px);font-weight:800}
+.ph p{margin:8px 0 0;max-width:72ch;color:var(--mute)}
+.pa{display:flex;flex-wrap:wrap;gap:8px}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line)}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-size:14px;border-bottom:2px solid var(--ink);white-space:nowrap}
+td.actc,th.actc{display:none}
+body.editing td.actc,body.editing th.actc{display:table-cell}
+@media (max-width:640px){table{font-size:15px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:4px 12px 4px calc(8em + 12px)}.stack td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-8em;color:var(--mute);font-size:13px}.stack td:empty{display:none}.stack td.actc{display:none}body.editing .stack td.actc{display:flow-root}}
+.cards{columns:2 420px;column-gap:16px}
+.card{break-inside:avoid;display:flow-root;margin:0 0 16px;background:var(--panel);border:1px solid var(--line);padding:16px 18px}
+.dh{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.dh h3{font-size:21px;font-weight:800;margin-right:auto}
+.fd{margin-top:12px}
+.fl{font-size:13px;font-weight:700;color:var(--mute);margin-bottom:3px}
+ol.steps{margin:0;padding-left:1.4em;display:grid;gap:5px}
+.codebox{position:relative;background:var(--soft);border:1px solid var(--line);border-radius:4px}
+.codebox pre{margin:0;padding:10px 74px 10px 12px;white-space:pre-wrap;overflow-wrap:anywhere;font:13.5px/1.55 ui-monospace,Consolas,"Cascadia Mono",monospace}
+.codebox code{background:none;padding:0;font-size:inherit}
+.codebox .mini{position:absolute;top:6px;right:6px}
+.att{display:grid;gap:6px;justify-items:start}
+.thumb{display:block;padding:0;width:min(100%,240px);border:1px solid var(--line);border-radius:4px;background:var(--soft);cursor:zoom-in;overflow:hidden}
+.thumb img{display:block;width:100%;min-height:60px;max-height:170px;object-fit:cover;object-position:top}
+.att a{font-size:14px;overflow-wrap:anywhere}
+.go{border:0;background:none;padding:0 2px;min-height:30px;color:var(--brick);font-weight:700;font-size:14px;cursor:pointer}
+.grp{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 24px;padding:16px 0;border-top:1px solid var(--line)}
+.grp:first-child{border-top:2px solid var(--ink)}
+.grp h3{font-size:28px;font-weight:800}
+.grp ul{list-style:none;margin:0;padding:0;background:var(--panel);border:1px solid var(--line)}
+.grp li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:4px 10px;align-items:start;padding:12px 14px;border-top:1px solid var(--line)}
+.grp li:first-child{border-top:0}
+.grp li input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--brick);cursor:pointer}
+.grp li label{cursor:pointer}
+.grp li.done label{text-decoration:line-through;color:var(--mute)}
+.cx{margin-top:4px;font-size:14px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
+@media (max-width:640px){.grp{grid-template-columns:minmax(0,1fr)}.grp li{grid-template-columns:30px minmax(0,1fr)}.grp li .acts{grid-column:2}}
+.archg{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;align-items:start}
+.strata{display:grid;gap:16px}
+.layer{position:relative;display:grid;grid-template-columns:180px minmax(0,1fr);gap:10px 14px;padding:12px;background:var(--panel);border:1px solid var(--line)}
+.layer.home{background:var(--brickbg);border-color:var(--brick)}
+.layer.aux{background:transparent;border:1.5px dashed var(--line)}
+.layer.down::after{content:"";position:absolute;left:96px;bottom:-15px;border:7px solid transparent;border-top:8px solid var(--ink);border-bottom:0;transform:translateX(-50%)}
+.layer.dim{opacity:.45}
+.ll b{display:block;font-size:15px;line-height:1.25}
+.ll span{display:block;font-size:13px;color:var(--mute);line-height:1.35;margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{flex:1 1 150px;max-width:280px;display:grid;gap:1px;text-align:left;min-height:44px;padding:8px 12px;background:var(--panel);border:1px solid var(--ink);border-radius:4px;cursor:pointer}
+.chip b{font-size:14px;line-height:1.25}
+.chip span{font-size:13px;color:var(--mute);line-height:1.3}
+.chip.on{box-shadow:inset 0 0 0 2px var(--brick),0 3px 0 var(--brick)}
+.detail{position:sticky;top:76px;background:var(--panel);border:1.5px solid var(--ink);padding:18px}
+.detail dl{margin:12px 0 0}
+.detail dl div{display:grid;grid-template-columns:100px minmax(0,1fr);gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.detail dt{font-size:14px;color:var(--mute)}
+.detail dd{margin:0}
+.detail .notes{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+@media (max-width:1000px){.archg{grid-template-columns:minmax(0,1fr)}.detail{position:static}}
+@media (max-width:600px){.layer{grid-template-columns:minmax(0,1fr)}.layer.down::after{left:50%}.chip{max-width:none}}
+.empty{padding:28px;background:var(--panel);border:1.5px dashed var(--line);text-align:center}
+</style>
+<main class="band wrap" id="panel" role="tabpanel"><p class="mute">Loading…</p></main>
+
+<style>
+#howto{padding-block:8px 40px}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px 40px;padding-top:16px;border-top:3px solid var(--ink)}
+.hgrid h2{font-size:26px;font-weight:800}
+.hgrid ul{margin:10px 0 0;padding-left:1.2em}
+.hgrid li{margin-bottom:6px}
+.ops{display:flex;flex-wrap:wrap;gap:10px;align-content:start}
+.ops p{flex-basis:100%;margin:4px 0 0}
+#cpout{width:100%;min-height:140px;font:13px ui-monospace,Consolas,monospace;border:1px solid var(--ink);background:var(--panel);padding:8px}
+.foot{font-size:14px;padding-block:0 40px}
+@media (max-width:760px){.hgrid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="howto" class="band wrap" hidden>
+  <div class="hgrid">
+    <div>
+      <h2>How to edit and hand this out</h2>
+      <ul>
+        <li><b>Edit page</b> shows Add, Edit, Delete and ↑ ↓ on every tab. A delete can be undone for 10 seconds.</li>
+        <li><b>Columns</b> adds, renames, reorders or removes columns in the current tab. A Screenshot column takes an uploaded or pasted image, or a link.</li>
+        <li><b>+ Add tab</b> creates a new tab as a table, cards or a day-by-day checklist. <b>Tab settings</b> renames or deletes one.</li>
+        <li><b>Download editable copy</b> saves one HTML file with all your changes. Send it to whoever edits next. They open it in Chrome or Edge, click Edit page, and download a new editable copy when they're done. No Claude account needed.</li>
+        <li>In an editable copy, changes are kept in that browser until someone downloads a new copy. Until then the file you send on still has the old content.</li>
+        <li><b>Download read-only HTML</b> saves the same content with no edit controls. Send that file to the team.</li>
+        <li><b>Restore from file</b> loads an editable copy, a read-only HTML or a JSON backup, so you can bring someone's edits back in here.</li>
+      </ul>
+    </div>
+    <div class="ops">
+      <button type="button" id="exJson" class="btn">Back up as JSON</button>
+      <label class="btn" for="imp">Restore from file</label><input id="imp" type="file" accept=".json,.html,.htm,application/json,text/html" hidden>
+      <p id="stats" class="mute"></p>
+      <textarea id="cpout" readonly hidden aria-label="Copied output"></textarea>
+    </div>
+  </div>
+</section>
+<footer class="band wrap foot mute" id="foot">Starter content comes from the team's architecture diagram and platform notes. Anything marked TBC or Not set still needs filling in.</footer>
+
+<style>
+dialog{border:1.5px solid var(--ink);background:var(--panel);color:var(--ink);padding:20px 22px;width:min(620px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;border-radius:6px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h3{font-size:22px;font-weight:800}
+dialog h4{margin:18px 0 0;font-size:16px}
+.fld{display:grid;gap:4px;margin:14px 0 0;padding:0;border:0}
+.fld>label,.fld legend{font-weight:600;font-size:14px;padding:0}
+dialog input:not([type=checkbox]):not([type=file]),dialog select,dialog textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--ink);border-radius:4px;background:var(--bg);font-size:16px}
+dialog textarea{min-height:110px;resize:vertical}
+dialog textarea.mono{font:14px/1.5 ui-monospace,Consolas,monospace}
+.fld small,.hint{color:var(--mute);font-size:13px}
+.opts{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
+.rbox .opts label{display:flex;align-items:center;gap:6px;font-weight:500;min-height:36px}
+.rbox input{width:20px;height:20px;accent-color:var(--brick)}
+.prev img{display:block;max-width:100%;max-height:220px;border:1px solid var(--line);margin:4px 0}
+.row{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin-top:20px}
+.row .left{margin-right:auto}
+.crow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.crow .ctype{font-size:13px;color:var(--mute)}
+.crow .cb{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.crow .copts{grid-column:1/-1}
+.addc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
+.addc .full{grid-column:1/-1}
+#lb{width:min(1200px,calc(100vw - 24px));padding:12px}
+#lb img{display:block;max-width:100%;height:auto;margin:0 auto}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 32px);padding:8px 8px 8px 16px;background:var(--ink);color:var(--bg);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.toast .mini{background:var(--bg);color:var(--ink);border-color:var(--bg)}
+</style>
+<dialog id="dlg" aria-labelledby="dlgt"><form id="frm"><h3 id="dlgt">Edit</h3><div id="fields"></div><div class="row"><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn pri" id="frmsave">Save</button></div></form></dialog>
+<dialog id="cdlg" aria-labelledby="cdlgt"><h3 id="cdlgt">Columns</h3><p class="hint">The first column is each row's title. Rename columns here; changes apply when you save.</p><div id="clist"></div>
+  <h4>Add a column</h4>
+  <div class="addc"><input id="nclabel" placeholder="Column name" aria-label="New column name"><select id="nctype" aria-label="New column type"></select><input id="ncopts" class="full" placeholder="Dropdown options, comma separated" aria-label="Dropdown options" hidden><button type="button" class="btn full" data-cadd>Add column</button></div>
+  <div class="row"><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn pri" id="csave">Save columns</button></div></dialog>
+<dialog id="tdlg" aria-labelledby="tdlgt"><form id="tfrm"><h3 id="tdlgt">Tab</h3>
+  <div class="fld"><label for="ttitle">Tab name *</label><input id="ttitle" required></div>
+  <div class="fld"><label for="tone">One row is called</label><input id="tone" placeholder="for example: software, request, task"></div>
+  <div class="fld"><label for="tintro">Intro shown under the tab name</label><textarea id="tintro" rows="3"></textarea></div>
+  <div class="fld" id="tviewf"><label for="tview">Layout</label><select id="tview"><option value="table">Table</option><option value="cards">Cards (for long text like guides)</option><option value="checklist">Checklist by day</option></select></div>
+  <div class="row"><button type="button" class="btn left" id="tdel" style="color:var(--brick)">Delete tab</button><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn pri">Save</button></div></form></dialog>
+<dialog id="cfm" aria-labelledby="cfmt"><p id="cfmt" style="margin:0;font-size:17px"></p><div class="row"><button type="button" id="cno" class="btn">Cancel</button><button type="button" id="cyes" class="btn pri">Continue</button></div></dialog>
+<dialog id="lb" aria-label="Screenshot"><img id="lbimg" alt="Screenshot"><div class="row"><button type="button" class="btn" data-close>Close</button></div></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden><span id="tmsg"></span><button type="button" id="tact" class="mini" hidden></button></div>
+
+<script type="application/json" id="seed">{"schema":2,"savedAt":1796376600000,"readonly":false,"title":"Publishing onboarding","tabs":[{"id":"software","title":"Software","one":"software","order":1,"view":"table","intro":"What to install and where to get it: Company Portal, the shared library, or a request to the FCA. Request example shows what that request looks like.","columns":[{"id":"name","label":"Software","type":"text"},{"id":"src","label":"Where to get it","type":"select","options":["Company Portal","Shared library","Raise a request to FCA"]},{"id":"req","label":"Request example","type":"image"},{"id":"roles","label":"Who needs it","type":"roles"},{"id":"notes","label":"Notes","type":"long"}],"rows":[{"id":"s01","order":1,"cells":{"name":"Git","src":"","req":null,"roles":["be","fe","qa"],"notes":"Set your name and email after installing: see Installation."}},{"id":"s02","order":2,"cells":{"name":"IntelliJ IDEA","src":"","req":null,"roles":["be","qa"],"notes":"Spring Boot support needs the Ultimate edition, which is licensed."}},{"id":"s03","order":3,"cells":{"name":"JDK (Eclipse Temurin)","src":"","req":null,"roles":["be","qa"],"notes":"Version: match `java.version` in the repo's `pom.xml` (TBC)."}},{"id":"s04","order":4,"cells":{"name":"Maven","src":"","req":null,"roles":["be"],"notes":"Not needed if the repo has the `./mvnw` wrapper."}},{"id":"s05","order":5,"cells":{"name":"Node.js and nvm","src":"","req":null,"roles":["fe"],"notes":"Version: match `.nvmrc` in the Angular repo (TBC)."}},{"id":"s06","order":6,"cells":{"name":"Angular CLI","src":"","req":null,"roles":["fe"],"notes":"Installed with npm once Node is in place: `npm install -g @angular/cli@VERSION`."}},{"id":"s07","order":7,"cells":{"name":"VS Code","src":"","req":null,"roles":["fe"],"notes":"Add the Angular Language Service, ESLint and Prettier extensions."}},{"id":"s08","order":8,"cells":{"name":"MySQL Workbench","src":"","req":null,"roles":["be","qa"],"notes":"You can install it on day 1, but you can only connect once your database request is approved."}},{"id":"s09","order":9,"cells":{"name":"PuTTY and PuTTYgen","src":"","req":null,"roles":["be","qa"],"notes":"Used for PAM and server connections. PuTTYgen creates your SSH key."}},{"id":"s10","order":10,"cells":{"name":"Postman","src":"","req":null,"roles":["be","fe","qa"],"notes":"Join the team workspace after installing."}},{"id":"s11","order":11,"cells":{"name":"Docker or Rancher Desktop","src":"","req":null,"roles":["be","qa"],"notes":"Docker Desktop needs a paid licence in large companies; Rancher Desktop is free."}},{"id":"s12","order":12,"cells":{"name":"AWS CLI v2","src":"","req":null,"roles":["be"],"notes":"Read-only use in non-prod only."}},{"id":"s13","order":13,"cells":{"name":"Claude Code","src":"","req":null,"roles":["be","fe","qa"],"notes":"Office build. Use it with the `claude-standards` repo."}}]},{"id":"permissions","title":"Permissions","one":"request","order":2,"view":"cards","intro":"Raise these on day 2. Copy the example, replace everything in [square brackets], and raise it where shown.","columns":[{"id":"name","label":"Request","type":"text"},{"id":"roles","label":"Who needs it","type":"roles"},{"id":"where","label":"Where to raise it","type":"text"},{"id":"tpl","label":"Example request (copy and edit)","type":"code"},{"id":"shot","label":"Screenshot or link","type":"image"},{"id":"approver","label":"Approver","type":"text"}],"rows":[{"id":"p01","order":1,"cells":{"name":"IDM user account","roles":[],"where":"TBC","tpl":"Hi,\n\nPlease create an IDM user for [full name] ([your email]), joining the FCA Publishing project on [start date] as [role].\nLine manager: [manager name]. Tech lead: Piyush Belgamwar.\nGroups needed: [group names].\n\nThanks,\n[your name]\n[employee ID] · [your email]","shot":null,"approver":"TBC"}},{"id":"p02","order":2,"cells":{"name":"Git (GitHub) access","roles":["be","fe","qa"],"where":"TBC","tpl":"Hi,\n\nPlease add my GitHub account [github username] to the [organisation / team name] team, with [read / write] access to these repositories:\n- [repo 1]\n- [repo 2]\n\nI have joined the Publishing project as [role]. Approver: [manager name].\n\nThanks,\n[your name]\n[employee ID] · [your email]","shot":null,"approver":"TBC"}},{"id":"p03","order":3,"cells":{"name":"MySQL database access (non-prod)","roles":["be","qa"],"where":"TBC","tpl":"Hi,\n\nPlease create a read-only database user for me on the Publishing Aurora MySQL [dev / sit] environment, schema [schema name].\nPurpose: investigating data and supporting testing on the Publishing project. No production access is needed.\nIDM user: [IDM id].\n\nThanks,\n[your name]\n[employee ID] · [your email]","shot":null,"approver":"TBC"}},{"id":"p04","order":4,"cells":{"name":"PAM access","roles":["be","qa"],"where":"TBC","tpl":"Hi,\n\nPlease onboard me to PAM for the Publishing project.\nTargets: [server or database names]\nEnvironments: [dev, sit]\nAccess type: [SSH / database]\nIDM user: [IDM id]\nMy SSH public key is below (created with PuTTYgen):\n[paste public key]\n\nThanks,\n[your name]\n[employee ID] · [your email]","shot":null,"approver":"TBC"}},{"id":"p05","order":5,"cells":{"name":"PuTTY install","roles":["be","qa"],"where":"TBC","tpl":"Hi,\n\nPlease approve installing PuTTY (with PuTTYgen) on my laptop, asset tag [asset tag].\nIt is needed to connect to Publishing project servers through PAM.\n\nThanks,\n[your name]\n[employee ID] · [your email]","shot":null,"approver":"TBC"}},{"id":"p06","order":6,"cells":{"name":"Jira access","roles":[],"where":"TBC","tpl":"Hi,\n\nPlease give [IDM id / email] access to the Jira project [project key] (Publishing) with [developer / tester / viewer] permissions.\n\nThanks,\n[your name]\n[employee ID] · [your email]","shot":null,"approver":"TBC"}},{"id":"p07","order":7,"cells":{"name":"Confluence access","roles":[],"where":"TBC","tpl":"Hi,\n\nPlease give [IDM id / email] [view / edit] access to the Confluence space [space name] for the Publishing project.\n\nThanks,\n[your name]\n[employee ID] · [your email]","shot":null,"approver":"TBC"}},{"id":"p08","order":8,"cells":{"name":"Jenkins access","roles":["be","fe","qa"],"where":"TBC","tpl":"Hi,\n\nPlease add [IDM id] to the Jenkins folder [folder name] with permission to view and run non-prod jobs for the Publishing project.\n\nThanks,\n[your name]\n[employee ID] · [your email]","shot":null,"approver":"TBC"}},{"id":"p09","order":9,"cells":{"name":"AWS read-only access (non-prod)","roles":["be"],"where":"TBC","tpl":"Hi,\n\nPlease grant [IDM id] the read-only SSO role for the Publishing non-prod AWS accounts: [account names].\nPurpose: reading logs, S3 objects and Step Functions runs. No write access needed.\n\nThanks,\n[your name]\n[employee ID] · [your email]","shot":null,"approver":"TBC"}},{"id":"p10","order":10,"cells":{"name":"VPN or VDI access","roles":[],"where":"TBC","tpl":"Hi,\n\nPlease set up [VPN / VDI] access for [full name], laptop asset tag [asset tag], for the FCA Publishing project.\n\nThanks,\n[your name]\n[employee ID] · [your email]","shot":null,"approver":"TBC"}}]},{"id":"installation","title":"Installation","one":"guide","order":3,"view":"cards","intro":"Step-by-step setup guides. Each one ends with a check that it worked.","columns":[{"id":"name","label":"Guide","type":"text"},{"id":"roles","label":"Who needs it","type":"roles"},{"id":"steps","label":"Steps","type":"steps"},{"id":"code","label":"Commands or script","type":"code"},{"id":"check","label":"Check it worked","type":"text"},{"id":"shot","label":"Screenshot or link","type":"image"},{"id":"notes","label":"Notes","type":"long"}],"rows":[{"id":"i01","order":1,"cells":{"name":"Git setup","roles":["be","fe","qa"],"steps":"Install Git (see the Software tab for where to get it).\nSet your name and email with the commands below.\nOn Windows, set line endings with `core.autocrlf true`.\nAdd an SSH key or personal access token, as GitHub policy requires.\nClone one repo to check your access.","code":"git config --global user.name \"Your Name\"\ngit config --global user.email \"you@example.com\"\ngit config --global core.autocrlf true\ngit --version","check":"`git --version` prints a version and a clone works.","shot":null,"notes":""}},{"id":"i02","order":2,"cells":{"name":"PuTTY installation","roles":["be","qa"],"steps":"Get PuTTY from the source shown in the Software tab.\nRun the installer. It installs PuTTY, PuTTYgen and Pageant together.\nOpen PuTTY once to check it starts.","code":"","check":"PuTTY opens its configuration window.","shot":null,"notes":""}},{"id":"i03","order":3,"cells":{"name":"Create your SSH private key (PuTTYgen)","roles":["be","qa"],"steps":"Open PuTTYgen.\nChoose the key type the PAM team accepts: EdDSA (Ed25519) or RSA 4096 (TBC).\nClick Generate and move the mouse over the blank area until it finishes.\nEnter a strong key passphrase, twice.\nClick Save private key and save the `.ppk` file in a private folder on your laptop.\nCopy the text in the box \"Public key for pasting into OpenSSH authorized_keys file\" and paste it into your PAM request.\nIf a tool needs OpenSSH format (MySQL Workbench does): Conversions → Export OpenSSH key.","code":"","check":"You have a saved `.ppk` file and your public key is in the PAM request.","shot":null,"notes":"Never share the private key or its passphrase, and never put it in a repo or a shared drive. If you lose it, generate a new pair and ask PAM to replace your public key."}},{"id":"i04","order":4,"cells":{"name":"PAM connection","roles":["be","qa"],"steps":"Wait for your PAM request to be approved, then connect to VPN.\nSign in to the PAM portal (URL: TBC) with your IDM user and MFA.\nFind the Publishing server or database you need (names: TBC).\nTo connect with PuTTY: Session → Host Name is the PAM gateway (TBC), Port 22.\nConnection → SSH → Auth → Credentials → Private key file for authentication: choose your `.ppk` file.\nConnection → Data → Auto-login username: the format PAM gives you (TBC).\nSession → type a name → Save, so next time it is one double-click.\nOnce connected, run the team's connection script (below).","code":"TBC: paste the team's PAM connection script or command here","check":"You reach the server prompt.","shot":null,"notes":""}},{"id":"i05","order":5,"cells":{"name":"MySQL Workbench: install and connect","roles":["be","qa"],"steps":"Install MySQL Workbench from the source shown in the Software tab.\nDatabase → Manage Connections → New.\nHostname and port: from Parameter Store or your access approval. Never paste them into code.\nUsername: your read-only database user.\nIf the database is only reachable through SSH or PAM: Connection Method → Standard TCP/IP over SSH, and SSH Key File → the OpenSSH key exported from PuTTYgen. Workbench cannot read `.ppk` files.\nClick Test Connection, then Close.","code":"","check":"Test Connection succeeds.","shot":null,"notes":"Never connect any tool to production."}},{"id":"i06","order":6,"cells":{"name":"Java, Maven and IntelliJ","roles":["be"],"steps":"Install the JDK and set `JAVA_HOME`.\nOpen the repo in IntelliJ by its `pom.xml`.\nProject Structure → SDK: choose that JDK.\nSettings → Build → Compiler → Annotation Processors: enable (needed for Lombok).\nCopy the team `settings.xml` to `~/.m2/` for the Nexus mirror. Keep credentials out of git.\nBuild with the wrapper and run the tests.","code":"java -version\nmvn -v\n./mvnw clean verify","check":"The build passes with all tests green.","shot":null,"notes":""}},{"id":"i07","order":7,"cells":{"name":"Node and Angular","roles":["fe"],"steps":"Install nvm, then the Node version in `.nvmrc`.\nPoint npm at the team registry (URL: TBC).\nInstall dependencies with `npm ci`, so `package-lock.json` is not rewritten.\nStart the app and open http://localhost:4200.\nRun the unit tests and lint.","code":"nvm install VERSION\nnvm use VERSION\nnpm ci\nnpm start\nnpm test","check":"The app loads on localhost:4200.","shot":null,"notes":""}},{"id":"i08","order":8,"cells":{"name":"Postman setup","roles":["be","fe","qa"],"steps":"Install Postman and sign in.\nJoin the team workspace and fork the Publishing collection (link: TBC).\nImport the local, dev and sit environments. There is no prod environment.\nKeep secrets in Postman Vault or in current values only. Initial values are shared with the team.\nGet a token from `/token`, then call `/announcements` and `/feedback`.","code":"","check":"The collection runner passes against dev.","shot":null,"notes":""}}]},{"id":"checklist","title":"Checklist","one":"task","order":4,"view":"checklist","group":"day","intro":"What to do each day. Your ticks are saved for you only.","columns":[{"id":"day","label":"Day","type":"select","options":["Day 1","Day 2","Day 3","Day 4","Day 5","Week 2"]},{"id":"task","label":"Task","type":"text"},{"id":"roles","label":"Who","type":"roles"},{"id":"go","label":"Go to","type":"tablink"}],"rows":[{"id":"k01","order":1,"cells":{"day":"Day 1","task":"Collect your laptop, sign in, and check Outlook and Teams work","roles":[],"go":""}},{"id":"k02","order":2,"cells":{"day":"Day 1","task":"Meet the tech lead and your onboarding buddy","roles":[],"go":"people"}},{"id":"k03","order":3,"cells":{"day":"Day 1","task":"Read this page from the first tab to the last","roles":[],"go":""}},{"id":"k04","order":4,"cells":{"day":"Day 1","task":"Install everything for your role that is in Company Portal","roles":[],"go":"software"}},{"id":"k05","order":5,"cells":{"day":"Day 2","task":"Raise every permission request for your role","roles":[],"go":"permissions"}},{"id":"k06","order":6,"cells":{"day":"Day 2","task":"Raise software requests for anything not in Company Portal or the shared library","roles":[],"go":"software"}},{"id":"k07","order":7,"cells":{"day":"Day 2","task":"Join the daily stand-up and the team channels","roles":[],"go":""}},{"id":"k08","order":8,"cells":{"day":"Day 3","task":"Go through the architecture diagram, layer by layer","roles":[],"go":"architecture"}},{"id":"k09","order":9,"cells":{"day":"Day 3","task":"Walk through the five request flows","roles":[],"go":"flows"}},{"id":"k10","order":10,"cells":{"day":"Day 3","task":"Ask your buddy about any layer you don't follow","roles":[],"go":""}},{"id":"k11","order":11,"cells":{"day":"Day 4","task":"Install PuTTY and create your SSH key","roles":["be","qa"],"go":"installation"}},{"id":"k12","order":12,"cells":{"day":"Day 4","task":"Set up your PAM connection once access is approved","roles":["be","qa"],"go":"installation"}},{"id":"k13","order":13,"cells":{"day":"Day 4","task":"Install MySQL Workbench and test the connection","roles":["be","qa"],"go":"installation"}},{"id":"k14","order":14,"cells":{"day":"Day 4","task":"Set up Node and run the Angular app locally","roles":["fe"],"go":"installation"}},{"id":"k15","order":15,"cells":{"day":"Day 4","task":"Read the backlog and the current sprint goal in Jira","roles":["ba","sm"],"go":""}},{"id":"k16","order":16,"cells":{"day":"Day 4","task":"Review the board, ceremony calendar and team working agreement","roles":["sm"],"go":""}},{"id":"k17","order":17,"cells":{"day":"Day 5","task":"Clone your repos and run a full local build with tests","roles":["be","fe"],"go":"installation"}},{"id":"k18","order":18,"cells":{"day":"Day 5","task":"Pick up a starter ticket with your buddy","roles":["be","fe","qa"],"go":""}},{"id":"k19","order":19,"cells":{"day":"Day 5","task":"Write test scenarios for one flow, including quarantine, duplicate and malformed files","roles":["qa"],"go":"flows"}},{"id":"k20","order":20,"cells":{"day":"Day 5","task":"Walk through one epic end to end with the BA and product owner","roles":["ba"],"go":""}},{"id":"k21","order":21,"cells":{"day":"Week 2","task":"Open your first pull request","roles":["be","fe"],"go":""}},{"id":"k22","order":22,"cells":{"day":"Week 2","task":"Explain one component to the team in ten minutes","roles":[],"go":"architecture"}},{"id":"k23","order":23,"cells":{"day":"Week 2","task":"Add one thing to this page that you wish it had told you","roles":[],"go":""}}]},{"id":"people","title":"People","one":"person","order":5,"view":"table","intro":"Who is on the project and what they do.","columns":[{"id":"name","label":"Name","type":"text"},{"id":"role","label":"Role","type":"select","options":["Tech lead","Backend developer","Angular developer","QA","BA","Scrum Master","Architect","DevOps","Other"]},{"id":"does","label":"What they do","type":"long"},{"id":"contact","label":"Contact","type":"text"}],"rows":[{"id":"m01","order":1,"cells":{"name":"Piyush Belgamwar","role":"Tech lead","does":"Leads backend, Angular and QA. Priorities, code reviews, onboarding.","contact":"TBC"}},{"id":"m02","order":2,"cells":{"name":"TBC","role":"Scrum Master","does":"Ceremonies, the board, blockers.","contact":"TBC"}},{"id":"m03","order":3,"cells":{"name":"TBC","role":"BA","does":"Requirements, acceptance criteria, PIP and publication rules.","contact":"TBC"}},{"id":"m04","order":4,"cells":{"name":"TBC","role":"Architect","does":"Design decisions and diagram reviews.","contact":"TBC"}},{"id":"m05","order":5,"cells":{"name":"TBC","role":"QA","does":"Test strategy, environments and test data.","contact":"TBC"}},{"id":"m06","order":6,"cells":{"name":"TBC","role":"DevOps","does":"Jenkins, AWS access, infrastructure as code.","contact":"TBC"}}]},{"id":"architecture","title":"Architecture","one":"component","order":6,"view":"strata","group":"layer","sub":"sub","intro":"Filings flow down through four AWS accounts to data.fca.org.uk. Select a component to see its account, repository and owner.","columns":[{"id":"name","label":"Component","type":"text"},{"id":"layer","label":"Layer","type":"select","options":["Data sources","Secure edge and file transfer","MMR account","Publishing account","Consumers","Supporting services"]},{"id":"sub","label":"Runs on","type":"text"},{"id":"account","label":"AWS account","type":"text"},{"id":"repo","label":"Repository","type":"text"},{"id":"owner","label":"Owner","type":"text"},{"id":"notes","label":"Notes","type":"long"}],"rows":[{"id":"c-pips","order":1,"cells":{"name":"PIPs","layer":"Data sources","sub":"Primary Information Providers","account":"External","repo":"","owner":"","notes":"Submit regulated announcements through Apigee: `/token`, `/announcements`, `/feedback`."}},{"id":"c-ess","order":2,"cells":{"name":"Salesforce ESS","layer":"Data sources","sub":"Issuer upload portal","account":"External","repo":"","owner":"","notes":"Supporting documents arrive by MFT upload into the MMR MFT account."}},{"id":"c-feeds","order":3,"cells":{"name":"MMR feeds","layer":"Data sources","sub":"FIRDS, FITRS, CRA, STS","account":"MMR","repo":"","owner":"","notes":"Datasets written straight to Publish S3, skipping Apigee and MFT."}},{"id":"c-amana","order":4,"cells":{"name":"Amana XBRL","layer":"Data sources","sub":"External XBRL service","account":"External","repo":"","owner":"","notes":"Translation and validation. Results come back through the DCPG MFT account."}},{"id":"c-cf","order":5,"cells":{"name":"Cloudflare DNS + WAF","layer":"Secure edge and file transfer","sub":"Edge","account":"Cloudflare","repo":"","owner":"","notes":"Resolves the FCA API host and screens traffic before Apigee."}},{"id":"c-apigee","order":6,"cells":{"name":"Apigee Edge","layer":"Secure edge and file transfer","sub":"OAuth2 API gateway","account":"Apigee","repo":"","owner":"TBC","notes":"Issues tokens and forwards PIP calls into the DMZ VPC."}},{"id":"c-outer","order":7,"cells":{"name":"Outer API","layer":"Secure edge and file transfer","sub":"Fargate behind ALB + AWS WAF","account":"MMR (DMZ VPC)","repo":"TBC","owner":"TBC","notes":"The only service exposed in the DMZ. Hands calls to the inner API and uploads files by MFT."}},{"id":"c-mmrmft","order":8,"cells":{"name":"MMR MFT buckets","layer":"Secure edge and file transfer","sub":"S3, red → blue","account":"MMR MFT","repo":"","owner":"TBC","notes":"Files land red and move to blue once cleared. Failures go to `mft-platform-quarantine-s3` or `mft-platform-orphan-s3`. What the clearance checks are: TBC."}},{"id":"c-dcpg","order":9,"cells":{"name":"DCPG MFT buckets","layer":"Secure edge and file transfer","sub":"Amana XBRL landing, red → blue","account":"DCPG MFT","repo":"","owner":"TBC","notes":"Translation and validation results. SNS onward to the Amana handlers is inferred from the diagram: TBC."}},{"id":"c-inner","order":10,"cells":{"name":"Inner API","layer":"MMR account","sub":"Fargate","account":"MMR","repo":"TBC","owner":"TBC","notes":"Stores audit metadata in Aurora and serves `/feedback` results."}},{"id":"c-aurora","order":11,"cells":{"name":"Aurora RDS","layer":"MMR account","sub":"Metadata, audit, validation feedback","account":"MMR","repo":"","owner":"TBC","notes":"Core relational store. Engine and version: TBC (this page assumes MySQL tooling). Never edit an applied migration."}},{"id":"c-parser","order":12,"cells":{"name":"NSM PIP parser","layer":"MMR account","sub":"Step Functions + Lambda","account":"MMR","repo":"TBC","owner":"TBC","notes":"Started from `mmr-nsm-pip-datafeeds-s3` through SNS and a Lambda. Validates files, writes feedback to Aurora, puts accepted documents in Publish S3."}},{"id":"c-amanah","order":13,"cells":{"name":"Amana handlers","layer":"MMR account","sub":"Step Functions + Lambda","account":"MMR","repo":"TBC","owner":"TBC","notes":"Process XBRL translation and validation results. Where they write next: TBC."}},{"id":"c-esspull","order":14,"cells":{"name":"ESS pull + nsm-ess-ec2","layer":"MMR account","sub":"Lambda → internal ALB → EC2 ASG","account":"MMR","repo":"TBC","owner":"TBC","notes":"Picks up ESS uploads from `nsm-salesforce-s3`, talks to Salesforce, records results in Aurora and writes documents to Publish S3."}},{"id":"c-triage","order":15,"cells":{"name":"Quarantine + orphan handlers","layer":"MMR account","sub":"Lambda","account":"MMR","repo":"TBC","owner":"TBC","notes":"Triggered by SNS from the quarantine and orphan buckets. Where they write next: TBC."}},{"id":"c-evh","order":16,"cells":{"name":"Audit + document-text handlers","layer":"MMR account","sub":"Lambda on EventBridge","account":"MMR","repo":"TBC","owner":"TBC","notes":"`apigee-log-audit-handler` writes the Apigee audit trail to Aurora. `document-text-handler` extracts text to `document-text-s3` and OpenSearch."}},{"id":"c-pubs3","order":17,"cells":{"name":"Publish S3","layer":"MMR account","sub":"Handover bucket, emits SNS","account":"MMR","repo":"","owner":"TBC","notes":"Everything published passes through here. Its SNS event starts the Publishing account's work."}},{"id":"c-inv","order":18,"cells":{"name":"Event inventory handler","layer":"Publishing account","sub":"Lambda + DynamoDB","account":"Publishing","repo":"TBC","owner":"TBC","notes":"Records each published object in DynamoDB. Must be idempotent: SNS delivers at least once."}},{"id":"c-staging","order":19,"cells":{"name":"Staging S3","layer":"Publishing account","sub":"Pre-ingest copy","account":"Publishing","repo":"","owner":"TBC","notes":"How objects are copied across from Publish S3 (replication, Lambda or bucket policy): TBC."}},{"id":"c-ingest","order":20,"cells":{"name":"Data ingestion","layer":"Publishing account","sub":"Step Functions + Lambda","account":"Publishing","repo":"TBC","owner":"TBC","notes":"Indexes metadata as JSON in OpenSearch and publishes the document to Cloudflare S3."}},{"id":"c-os","order":21,"cells":{"name":"AWS OpenSearch","layer":"Publishing account","sub":"Search index + Dashboards","account":"Publishing","repo":"","owner":"TBC","notes":"Queried by the search API. FCA staff use Dashboards, read-only."}},{"id":"c-cfs3","order":22,"cells":{"name":"Cloudflare S3","layer":"Publishing account","sub":"Static document downloads","account":"Publishing / Cloudflare","repo":"","owner":"TBC","notes":"Documents download from here through Cloudflare."}},{"id":"c-search","order":23,"cells":{"name":"Search API","layer":"Publishing account","sub":"API Gateway + Lambda behind AWS WAF","account":"Publishing","repo":"TBC","owner":"TBC","notes":"The Angular site depends on this contract: any change to it is a breaking change."}},{"id":"c-web","order":24,"cells":{"name":"data.fca.org.uk front end","layer":"Publishing account","sub":"Angular app on Cloudflare","account":"Publishing / Cloudflare","repo":"TBC","owner":"TBC","notes":"Public search and download UI, with Google Analytics."}},{"id":"c-public","order":25,"cells":{"name":"Public users","layer":"Consumers","sub":"Search and download on data.fca.org.uk","account":"External","repo":"","owner":"","notes":""}},{"id":"c-fcausers","order":26,"cells":{"name":"FCA users","layer":"Consumers","sub":"OpenSearch Dashboards, read-only","account":"FCA","repo":"","owner":"","notes":""}},{"id":"c-report","order":27,"cells":{"name":"Reporting","layer":"Supporting services","sub":"Aurora → Glue → Redshift → Tableau","account":"MMR","repo":"","owner":"TBC","notes":""}},{"id":"c-cicd","order":28,"cells":{"name":"CI/CD","layer":"Supporting services","sub":"GitHub, Jenkins, ECR, Nexus","account":"Tooling","repo":"","owner":"TBC","notes":"Branch names and commit message format: TBC."}},{"id":"c-secrets","order":29,"cells":{"name":"Secrets and config","layer":"Supporting services","sub":"Secrets Manager, Parameter Store","account":"All","repo":"","owner":"TBC","notes":"Reference these from code. Never paste a secret, account ID or connection string anywhere."}},{"id":"c-obs","order":30,"cells":{"name":"Observability","layer":"Supporting services","sub":"Datadog","account":"All","repo":"","owner":"TBC","notes":"Search by submission or document ID to follow one filing across Fargate, Lambda and Step Functions."}},{"id":"c-iac","order":31,"cells":{"name":"Infrastructure as code","layer":"Supporting services","sub":"TBC: Terraform, CDK or CloudFormation","account":"All","repo":"TBC","owner":"TBC","notes":""}}]},{"id":"flows","title":"Request flows","one":"flow","order":7,"view":"cards","intro":"How a request travels, hop by hop. Treat each hop as a claim to confirm in the code.","columns":[{"id":"name","label":"Flow","type":"text"},{"id":"summary","label":"Summary","type":"text"},{"id":"steps","label":"Hops","type":"steps"}],"rows":[{"id":"f-pip","order":1,"cells":{"name":"PIP announcement, end to end","summary":"One announcement from submission to a visitor finding it on data.fca.org.uk.","steps":"PIP gets an OAuth2 token from Apigee `/token`.\nPIP calls `/announcements`; Apigee forwards to the ALB + AWS WAF in the DMZ VPC.\nOuter API (Fargate) hands over to the inner API, which writes audit metadata to Aurora.\nThe file goes by MFT: red bucket → blue bucket → `mmr-nsm-pip-datafeeds-s3`.\nS3 event → SNS → Lambda starts the NSM PIP parser Step Function.\nParser validates the file and writes feedback to Aurora; accepted documents go to Publish S3.\nPublish S3 → SNS → event inventory handler (DynamoDB); the object is copied to Staging S3.\nData ingestion indexes JSON in OpenSearch and puts the document in Cloudflare S3.\nPIP reads the validation result through `/feedback`."}},{"id":"f-ess","order":2,"cells":{"name":"Salesforce ESS document","summary":"Supporting documents uploaded by issuers in the ESS portal.","steps":"Issuer uploads in the Salesforce ESS portal.\nMFT moves it: `ingest-nsm-salesforce-landing` → red → blue → `nsm-salesforce-s3`.\nSNS → ESS pull handler Lambda → internal ALB → `nsm-ess-ec2` (EC2 ASG).\n`nsm-ess-ec2` exchanges data with Salesforce (probably case details: TBC).\nIt records the result in Aurora and writes the document to Publish S3.\nFrom here it follows the publish-and-index steps."}},{"id":"f-feeds","order":3,"cells":{"name":"MMR feeds","summary":"FIRDS, FITRS, CRA and STS datasets.","steps":"MMR feeds write straight to Publish S3, skipping Apigee and MFT.\nPublish S3 → SNS → event inventory handler → DynamoDB; the object is copied to Staging S3.\nData ingestion indexes it in OpenSearch and publishes the file to Cloudflare S3."}},{"id":"f-search","order":4,"cells":{"name":"Public search and download","summary":"A visitor on data.fca.org.uk.","steps":"Visitor opens the Angular app at data.fca.org.uk, served through Cloudflare.\nSearch call → AWS WAF → API Gateway → API Lambdas.\nLambdas query OpenSearch and return results the same way.\nOpening a result downloads the file from Cloudflare S3 through Cloudflare."}},{"id":"f-quar","order":5,"cells":{"name":"Quarantine and orphans","summary":"Files that fail checks or can't be matched.","steps":"Files that fail MFT checks move from the red bucket to `mft-platform-quarantine-s3`.\nOrphan files go to `mft-platform-orphan-s3`.\nEach bucket → SNS → its handler Lambda in the MMR account.\nWhere the handlers write next, and who is alerted: TBC."}}]}],"images":{}}</script>
+<script id="app">
+{
+const SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+const $=s=>document.querySelector(s);
+const KEY='fca-publishing-onboarding-v2';
+const ROLE={be:'Backend',fe:'Angular',qa:'QA',ba:'BA',sm:'Scrum Master'};
+const TYPES={text:'Short text',long:'Long text',steps:'Numbered steps',code:'Copyable text or command',select:'Dropdown',roles:'Who needs it (roles)',link:'Link',image:'Screenshot or link',tablink:'Link to another tab'};
+const LSUB={'Data sources':'External providers','Secure edge and file transfer':'DMZ VPC and two MFT accounts','MMR account':'Validate, store, hand over','Publishing account':'Index, search, serve','Consumers':'data.fca.org.uk and FCA staff','Supporting services':'Cross-cutting, outside the flow'};
+const DEFCOLS={table:[{id:'name',label:'Name',type:'text'},{id:'details',label:'Details',type:'long'}],cards:[{id:'name',label:'Title',type:'text'},{id:'details',label:'Steps',type:'steps'}],checklist:[{id:'day',label:'Day',type:'select',options:['Day 1','Day 2','Day 3','Day 4','Day 5']},{id:'task',label:'Task',type:'text'},{id:'roles',label:'Who',type:'roles'}]};
+const st={mode:'loading',db:null,uid:null,ro:true,dl:null,me:{done:{},role:'all'},loaded:false,sel:{}};
+let tabs=[],rows={},imgs={},cur='',subs={},editing=null,pend={},cw=null,cwTab='',tEdit=null,tT=0,meBusy=false,meAgain=false;
+let seed={schema:2,savedAt:0,tabs:[],images:{}};
+try{seed=JSON.parse($('#seed').textContent)}catch(e){}
+
+const clone=o=>JSON.parse(JSON.stringify(o));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const val=v=>!v?'':/^\s*TBC\b/.test(v)?`<span class="tbc">${esc(v)}</span>`:esc(v);
+const fmt=v=>esc(v).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\bTBC\b/g,'<span class="tbc">TBC</span>').replace(/\n/g,'<br>');
+const lines=v=>String(v||'').split('\n').map(s=>s.trim()).filter(Boolean);
+const link=u=>typeof u==='string'&&/^https:\/\/[^\s"'<>]+$/.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https:\/\//,'').replace(/\/$/,''))}</a>`:'';
+const rid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const okId=s=>typeof s==='string'&&/^[A-Za-z0-9_~:@+-][A-Za-z0-9_.~:@+-]{0,80}$/.test(s);
+const byOrder=(a,b)=>(+a.order||0)-(+b.order||0)||String(a.id).localeCompare(String(b.id));
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+const tabOf=id=>tabs.find(t=>t.id===id);
+const cols=t=>Array.isArray(t&&t.columns)?t.columns:[];
+const colOf=(t,id)=>cols(t).find(c=>c.id===id);
+const sortedRows=id=>(rows[id]||[]).slice().sort(byOrder);
+const titleCol=t=>t.view==='checklist'?(cols(t).find(c=>c.id!==t.group&&c.type==='text')||cols(t).find(c=>c.id!==t.group)):cols(t)[0];
+const role=()=>ROLE[st.me.role]?st.me.role:'all';
+const canWrite=()=>st.mode==='local'||(st.mode==='shared'&&!st.ro);
+const DOCID=okId(seed.docId)?seed.docId:'publishing-onboarding';
+const fdate=ms=>ms?new Date(ms).toLocaleString(undefined,{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+let idbP=null,pT=0;
+function idbOpen(){if(!idbP)idbP=new Promise((res,rej)=>{try{const r=indexedDB.open('fca-pub-onboarding',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});return idbP}
+async function kvGet(k){try{const d=await idbOpen();return await new Promise((res,rej)=>{const q=d.transaction('kv','readonly').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}catch(e){return lsGet(k)}}
+async function kvSet(k,v){try{const d=await idbOpen();await new Promise((res,rej)=>{const tx=d.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)});return true}catch(e){return lsSet(k,v)}}
+const snapTabs=()=>tabs.map(t=>Object.assign(clone(t),{rows:clone(sortedRows(t.id))}));
+function persist(){clearTimeout(pT);pT=setTimeout(async()=>{const ok=await kvSet('doc:'+DOCID,{docId:DOCID,savedAt:Date.now(),tabs:snapTabs(),images:imgs});if(!ok)toast('This browser could not save. Download an editable copy now to keep your changes.')},200)}
+function loadDoc(p){tabs=(p.tabs||[]).map(t=>{const c=clone(t);delete c.rows;return c}).sort(byOrder);rows={};(p.tabs||[]).forEach(t=>{rows[t.id]=clone(t.rows||[])});imgs=Object.assign({},p.images||{})}
+function changed(){persist();pickTab();renderAll()}
+const rowRoles=(t,r)=>{const c=cols(t).find(c=>c.type==='roles'),v=c&&r.cells?r.cells[c.id]:null;return Array.isArray(v)?v.filter(k=>ROLE[k]):[]};
+const roleOk=(t,r,ro)=>{const x=rowRoles(t,r);return ro==='all'||!x.length||x.includes(ro)};
+const cellText=(c,v)=>{if(v==null)return '';if(c.type==='roles')return (Array.isArray(v)?v:[]).map(k=>ROLE[k]||k).join(' ');if(c.type==='image')return v&&v.url||'';if(c.type==='tablink'){const t=tabOf(v);return t?t.title:''}return typeof v==='object'?'':String(v)};
+const rowText=(t,r)=>cols(t).map(c=>cellText(c,(r.cells||{})[c.id])).join(' ').toLowerCase();
+const rowAttrs=(t,r)=>`data-item data-roles="${rowRoles(t,r).join(' ')}" data-text="${esc(rowText(t,r))}"`;
+
+function rtags(v){const r=Array.isArray(v)?v.filter(k=>ROLE[k]):[];return r.length?r.map(k=>`<span class="rt">${ROLE[k]}</span>`).join(''):'<span class="rt">Everyone</span>'}
+function att(v){if(!v||typeof v!=='object'||(!v.img&&!v.url))return '';return `<span class="att">${v.img?`<button type="button" class="thumb" data-view="${esc(v.img)}" aria-label="View screenshot full size"><img data-img="${esc(v.img)}" alt="Screenshot"></button>`:''}${link(v.url)}</span>`}
+function cell(c,v){
+ switch(c.type){
+  case 'long':return v?fmt(v):'';
+  case 'steps':{const l=lines(v);return l.length?`<ol class="steps">${l.map(s=>`<li>${fmt(s)}</li>`).join('')}</ol>`:''}
+  case 'code':return v?`<div class="codebox"><pre><code>${esc(v)}</code></pre><button type="button" class="mini" data-copy>Copy</button></div>`:'';
+  case 'select':return v?val(String(v)):'<span class="unset">Not set</span>';
+  case 'roles':return rtags(v);
+  case 'link':return link(v);
+  case 'image':return att(v);
+  case 'tablink':{const t=tabOf(v);return t?`<button type="button" class="go" data-go="${esc(t.id)}">${esc(t.title)} →</button>`:''}
+  default:return v&&typeof v!=='object'?val(String(v)):'';
+ }
+}
+const shown=(c,v)=>c.type==='select'&&!v?'':cell(c,v);
+const acts=r=>`<span class="acts"><button type="button" class="mini" data-ed="${esc(r.id)}">Edit</button><button type="button" class="mini" data-mv="-1" data-id="${esc(r.id)}" aria-label="Move up">↑</button><button type="button" class="mini" data-mv="1" data-id="${esc(r.id)}" aria-label="Move down">↓</button><button type="button" class="mini del" data-del="${esc(r.id)}">Delete</button></span>`;
+function emptyMsg(t){return `<div class="empty"><p style="margin:0">Nothing in ${esc(t.title)} yet.</p>${canWrite()?`<p class="mute" style="margin:6px 0 0">Turn on Edit page, then Add ${esc(t.one||'row')}.</p>`:''}</div>`}
+
+function vTable(t,rs){
+ const cs=cols(t);
+ if(!rs.length||!cs.length)return emptyMsg(t);
+ return `<div class="tw"><table class="stack"><thead><tr>${cs.map(c=>`<th>${esc(c.label)}</th>`).join('')}<th class="actc"><span class="sr">Actions</span></th></tr></thead><tbody>${rs.map(r=>{const v=r.cells||{};return `<tr ${rowAttrs(t,r)}>${cs.map((c,i)=>{const h=cell(c,v[c.id]);return `<td>${i===0&&h?'<b>'+h+'</b>':h}</td>`}).join('')}<td class="actc">${acts(r)}</td></tr>`}).join('')}</tbody></table></div>`;
+}
+function vCards(t,rs){
+ const tc=titleCol(t);
+ if(!rs.length||!tc)return emptyMsg(t);
+ return `<div class="cards">${rs.map(r=>{const v=r.cells||{};return `<article class="card" ${rowAttrs(t,r)}><div class="dh"><h3>${val(String(v[tc.id]||''))||'<span class="unset">Untitled</span>'}</h3>${acts(r)}</div>${cols(t).filter(c=>c!==tc).map(c=>{const h=shown(c,v[c.id]);return h?`<div class="fd"><div class="fl">${esc(c.label)}</div>${h}</div>`:''}).join('')}</article>`}).join('')}</div>`;
+}
+function vCheck(t,rs){
+ const g=colOf(t,t.group),tc=titleCol(t);
+ if(!rs.length||!tc)return emptyMsg(t);
+ const others=cols(t).filter(c=>c!==g&&c!==tc),opts=g&&Array.isArray(g.options)?g.options:[],key=r=>g?String((r.cells||{})[g.id]||''):'';
+ const ks=[...opts,...new Set(rs.map(key).filter(k=>!opts.includes(k)))];
+ return ks.map(k=>{
+  const m=rs.filter(r=>key(r)===k);if(!m.length)return '';
+  return `<div class="grp"><h3>${esc(k||'Any time')}</h3><ul>${m.map(r=>{const v=r.cells||{},dk=t.id+':'+r.id,d=!!st.me.done[dk],id='cb-'+esc(dk),ex=others.map(c=>shown(c,v[c.id])).filter(Boolean).join('');return `<li ${rowAttrs(t,r)} class="${d?'done':''}"><input type="checkbox" id="${id}" data-done="${esc(dk)}"${d?' checked':''}><div><label for="${id}">${fmt(v[tc.id])||'<span class="unset">Untitled</span>'}</label>${ex?`<div class="cx">${ex}</div>`:''}</div>${acts(r)}</li>`}).join('')}</ul></div>`;
+ }).join('');
+}
+function vStrata(t,rs){
+ const g=colOf(t,t.group),tc=cols(t)[0],sc=colOf(t,t.sub);
+ if(!g||!tc)return vTable(t,rs);
+ if(!rs.length)return emptyMsg(t);
+ const opts=Array.isArray(g.options)?g.options:[],key=r=>String((r.cells||{})[g.id]||'');
+ const ks=[...opts,...new Set(rs.map(key).filter(k=>!opts.includes(k)))];
+ let sel=st.sel[t.id];if(!rs.some(r=>r.id===sel))sel=st.sel[t.id]=(rs.find(r=>r.id==='c-pubs3')||rs[0]).id;
+ const L=ks.map((k,i)=>{
+  const m=rs.filter(r=>key(r)===k);if(!m.length&&!opts.includes(k))return '';
+  const nx=ks[i+1],cls=(k==='Publishing account'?' home':'')+(k==='Supporting services'?' aux':'')+(nx&&nx!=='Supporting services'?' down':'');
+  return `<div class="layer${cls}"><div class="ll"><b>${esc(k||'No layer')}</b>${LSUB[k]?`<span>${esc(LSUB[k])}</span>`:''}</div><div class="chips">${m.map(r=>{const v=r.cells||{};return `<button type="button" class="chip${r.id===sel?' on':''}" ${rowAttrs(t,r)} data-pick="${esc(r.id)}" aria-pressed="${r.id===sel}"><b>${esc(v[tc.id]||'Untitled')}</b>${sc?`<span>${val(String(v[sc.id]||''))}</span>`:''}</button>`}).join('')||'<span class="mute">None yet</span>'}</div></div>`;
+ }).join('');
+ const x=rs.find(r=>r.id===sel),v=x?x.cells||{}:{},long=['long','steps','code','image'];
+ const det=x?`<div class="dh"><h3>${esc(v[tc.id]||'Untitled')}</h3>${acts(x)}</div><dl>${cols(t).slice(1).filter(c=>!long.includes(c.type)).map(c=>`<div><dt>${esc(c.label)}</dt><dd>${cell(c,v[c.id])||'<span class="unset">Not set</span>'}</dd></div>`).join('')}</dl>${cols(t).filter(c=>long.includes(c.type)).map(c=>{const h=cell(c,v[c.id]);return h?`<div class="notes">${h}</div>`:''}).join('')}`:'';
+ return `<div class="archg"><div class="strata">${L}</div><aside class="detail" id="detail" aria-live="polite">${det}</aside></div>`;
+}
+
+function renderTabs(){
+ const q=$('#q').value.trim().toLowerCase(),ro=role();
+ $('#tabs').innerHTML=tabs.map(t=>{let n='';if(q){const m=(rows[t.id]||[]).filter(x=>rowText(t,x).includes(q)&&roleOk(t,x,ro)).length;n=`<span class="cnt">${m}</span>`}return `<button type="button" role="tab" class="tab" data-tab="${esc(t.id)}" aria-selected="${t.id===cur}">${esc(t.title)}${n}</button>`}).join('')+(canWrite()?'<button type="button" class="tab addtab ed" data-addtab>+ Add tab</button>':'');
+}
+function renderPanel(){
+ const t=tabOf(cur),P=$('#panel');
+ if(!t){
+  if(st.mode==='loading'||(st.mode==='shared'&&!st.loaded)){P.innerHTML='<p class="mute">Loading…</p>';return}
+  P.innerHTML=`<div class="empty"><p style="margin:0">There are no tabs yet.</p>${canWrite()?'<p><button type="button" class="btn pri" data-starter>Load the starter content</button></p>':''}</div>`;return;
+ }
+ const rs=rows[t.id]===undefined?null:sortedRows(t.id);
+ const body=rs===null?'<p class="mute">Loading…</p>':t.view==='cards'?vCards(t,rs):t.view==='checklist'?vCheck(t,rs):t.view==='strata'?vStrata(t,rs):vTable(t,rs);
+ P.innerHTML=`<div class="ph"><div><h2>${esc(t.title)}</h2>${t.intro?`<p>${fmt(t.intro)}</p>`:''}</div>${canWrite()?`<div class="pa"><button type="button" class="btn pri ed" data-addrow>Add ${esc(t.one||'row')}</button><button type="button" class="btn ed" data-cols>Columns</button><button type="button" class="btn ed" data-tset>Tab settings</button></div>`:''}</div>${body}<p class="nomatch mute" hidden>Nothing in this tab matches your search or role.</p>`;
+ applyFilter();hydrate(P);
+}
+function applyFilter(){
+ const q=$('#q').value.trim().toLowerCase(),ro=role(),P=$('#panel');
+ P.querySelectorAll('[data-item]').forEach(el=>{const rs=el.dataset.roles;el.hidden=!((!q||el.dataset.text.includes(q))&&(ro==='all'||!rs||rs.split(' ').includes(ro)))});
+ P.querySelectorAll('.grp').forEach(g=>{g.hidden=!g.querySelector('[data-item]:not([hidden])')});
+ P.querySelectorAll('.layer').forEach(l=>l.classList.toggle('dim',!!q&&!l.querySelector('[data-item]:not([hidden])')));
+ const n=P.querySelector('.nomatch');if(n){const all=P.querySelectorAll('[data-item]').length;n.hidden=!all||!!P.querySelector('[data-item]:not([hidden])')}
+}
+function progress(){
+ const ro=role();let tot=0,d=0;
+ tabs.filter(t=>t.view==='checklist').forEach(t=>(rows[t.id]||[]).forEach(x=>{if(roleOk(t,x,ro)){tot++;if(st.me.done[t.id+':'+x.id])d++}}));
+ const p=tot?Math.round(d/tot*100):0;
+ $('#pct').textContent=p+'%';$('#pbar').style.width=p+'%';
+ $('#pctl').textContent=tot?`${d} of ${tot} checklist tasks done${ro==='all'?'':' for '+ROLE[ro]}`:'No checklist tasks yet';
+}
+function stats(){
+ let n=0,t=0,last=0;
+ tabs.forEach(tb=>(rows[tb.id]||[]).forEach(x=>{n++;cols(tb).forEach(c=>{const v=(x.cells||{})[c.id];if(typeof v==='string'){const m=v.match(/\bTBC\b/g);if(m)t+=m.length}if(c.type==='select'&&!v)t++});if(+x.updatedAt>last)last=+x.updatedAt}));
+ if(!last||seed.readonly)last=+seed.savedAt||last;
+ const d=last?new Date(last).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'';
+ $('#fresh').textContent=seed.readonly?(d?'Published '+d:''):(d?'Last changed '+d:'')+(t?` · ${t} details still TBC or not set`:'');
+ $('#stats').textContent=`${tabs.length} tabs, ${n} rows. ${t} details still TBC or not set: fill them in before you hand the file out.`;
+ progress();
+}
+function renderMe(){document.querySelectorAll('#roles button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.role===role())));progress()}
+function renderAll(){renderTabs();renderPanel();renderMe();stats()}
+function setEdit(on){document.body.classList.toggle('editing',on);const b=$('#editbtn');b.setAttribute('aria-pressed',String(on));b.textContent=on?'Done editing':'Edit page'}
+function setMode(){
+ const p=$('#mode');
+ if(st.mode==='shared')p.textContent=st.ro?'Shared copy · view only':'Editing copy · saved for everyone with access';
+ else if(st.mode==='local')p.textContent='Editable copy · changes save in this browser';
+ else if(seed.readonly)p.textContent='Read-only copy';
+ else if(st.mode==='static')p.textContent='Preview · sign in to edit';
+ else p.textContent='Loading…';
+ $('#editbtn').hidden=!canWrite();$('#pubbtn').hidden=$('#copybtn').hidden=!canWrite();$('#howto').hidden=!canWrite();
+ if(!canWrite())setEdit(false);
+ if(seed.readonly)$('#foot').textContent='This is a read-only copy. Ask the tech lead if something is out of date. Your checklist ticks are saved in this browser only.';
+}
+function go(id){if(!tabOf(id))return;cur=id;try{if(location.hash!=='#'+id)location.hash=id}catch(e){}renderTabs();renderPanel()}
+function pickTab(){const h=decodeURIComponent((location.hash||'').slice(1));if(tabOf(h))cur=h;else if(!tabOf(cur))cur=tabs[0]?tabs[0].id:''}
+
+function toast(msg,act,fn){const t=$('#toast'),b=$('#tact');$('#tmsg').textContent=msg;b.hidden=!act;b.textContent=act||'';b.onclick=act?()=>{t.hidden=true;fn()}:null;t.hidden=false;clearTimeout(tT);tT=setTimeout(()=>{t.hidden=true},act?10000:4000)}
+function show(d){if(typeof d.showModal==='function'){try{d.showModal();return}catch(e){}}d.setAttribute('open','')}
+function hide(d){if(typeof d.close==='function'&&d.open)d.close();else d.removeAttribute('open')}
+function ask(msg,yes){return new Promise(res=>{const d=$('#cfm');$('#cfmt').textContent=msg;$('#cyes').textContent=yes||'Continue';const done=v=>{hide(d);res(v)};$('#cyes').onclick=()=>done(true);$('#cno').onclick=()=>done(false);d.oncancel=()=>res(false);show(d)})}
+
+async function dbw(fn){
+ for(let i=0;i<2;i++){
+  try{await fn();return true}catch(e){
+   const c=e&&e.code;
+   if((c==='unavailable'||c==='resource_exhausted')&&i===0){await sleep(800+Math.random()*700);continue}
+   if(c==='invalid_argument'){st.ro=true;setMode();renderAll();toast('This page is view-only for you, so that change was not saved.')}
+   else if(c==='quota_exceeded')toast('Storage is full. Delete unused rows or screenshots, then try again.');
+   else toast('Could not save. Check your connection and try again.');
+   return false;
+  }
+ }
+ return false;
+}
+const rowRef=(t,id)=>st.db.doc(`tabs/${t}/rows/${id}`);
+async function putRow(t,r){
+ if(!canWrite())return false;
+ if(st.mode==='local'){const a=rows[t]||(rows[t]=[]),i=a.findIndex(x=>x.id===r.id);if(i<0)a.push(clone(r));else a[i]=clone(r);changed();return true}
+ const b=clone(r);delete b.id;return dbw(()=>rowRef(t,r.id).set(b));
+}
+async function delRow(t,id){
+ if(!canWrite())return false;
+ if(st.mode==='local'){rows[t]=(rows[t]||[]).filter(x=>x.id!==id);changed();return true}
+ return dbw(()=>rowRef(t,id).delete());
+}
+async function putTab(t){
+ if(!canWrite())return false;
+ if(st.mode==='local'){const c=clone(t);delete c.rows;const i=tabs.findIndex(x=>x.id===c.id);if(i<0)tabs.push(c);else tabs[i]=c;tabs.sort(byOrder);if(!rows[c.id])rows[c.id]=[];changed();return true}
+ const b=clone(t);delete b.id;delete b.rows;return dbw(()=>st.db.collection('tabs').doc(t.id).set(b));
+}
+async function delTab(id){
+ if(st.mode==='local'){if(!canWrite())return false;tabs=tabs.filter(x=>x.id!==id);delete rows[id];changed();return true}
+ for(const r of (rows[id]||[]).slice())if(!await delRow(id,r.id))return false;return dbw(()=>st.db.collection('tabs').doc(id).delete());
+}
+async function putImg(id,d){
+ if(!canWrite())return false;
+ if(st.mode==='local'){imgs[id]=d;persist();return true}
+ const ok=await dbw(()=>st.db.doc('images/'+id).set({data:d}));if(ok)imgs[id]=d;return ok;
+}
+async function getImg(id){
+ if(Object.prototype.hasOwnProperty.call(imgs,id))return imgs[id];
+ if(st.mode!=='shared'||!okId(id))return null;
+ try{const s=await st.db.doc('images/'+id).get();imgs[id]=s.exists?String((s.data()||{}).data||''):null}catch(e){return null}
+ return imgs[id];
+}
+function hydrate(root){root.querySelectorAll('img[data-img]').forEach(async im=>{if(im.getAttribute('src'))return;const d=await getImg(im.dataset.img);if(d&&/^data:image\/(png|jpeg|webp|gif);base64,/.test(d))im.src=d})}
+async function compress(file){
+ const url=URL.createObjectURL(file);
+ try{
+  const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+  let max=1600,q=.85,out='';
+  for(let k=0;k<9;k++){
+   const s=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
+   c.width=Math.max(1,Math.round(img.naturalWidth*s));c.height=Math.max(1,Math.round(img.naturalHeight*s));
+   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+   out=c.toDataURL('image/jpeg',q);
+   if(out.length<235000)return out;
+   max=Math.round(max*.8);q=Math.max(.5,q-.07);
+  }
+  return out.length<250000?out:null;
+ }catch(e){return null}finally{URL.revokeObjectURL(url)}
+}
+
+function field(c,v,req){
+ const id='f-'+c.id,lab=`<label for="${id}">${esc(c.label)}${req?' *':''}</label>`;
+ switch(c.type){
+  case 'long':case 'steps':case 'code':return `<div class="fld">${lab}<textarea id="${id}" name="${c.id}" rows="${c.type==='long'?4:7}"${c.type==='code'?' class="mono"':''}${req?' required':''}>${esc(v)}</textarea>${c.type==='steps'?'<small>One step per line. Wrap commands in `backticks`.</small>':c.type==='code'?'<small>Shown exactly as typed, with a Copy button.</small>':''}</div>`;
+  case 'select':{const o=Array.isArray(c.options)?c.options:[],all=v&&!o.includes(v)?[...o,v]:o;return `<div class="fld">${lab}<select id="${id}" name="${c.id}"><option value="">Not set</option>${all.map(x=>`<option value="${esc(x)}"${x===v?' selected':''}>${esc(x)}</option>`).join('')}</select></div>`}
+  case 'tablink':return `<div class="fld">${lab}<select id="${id}" name="${c.id}"><option value="">None</option>${tabs.map(x=>`<option value="${esc(x.id)}"${x.id===v?' selected':''}>${esc(x.title)}</option>`).join('')}</select></div>`;
+  case 'roles':{const r=Array.isArray(v)?v:[];return `<fieldset class="fld rbox"><legend>${esc(c.label)}</legend><div class="opts">${Object.keys(ROLE).map(k=>`<label><input type="checkbox" name="${c.id}" value="${k}"${r.includes(k)?' checked':''}> ${ROLE[k]}</label>`).join('')}</div><small>Leave all unticked for everyone.</small></fieldset>`}
+  case 'link':return `<div class="fld">${lab}<input id="${id}" name="${c.id}" type="url" placeholder="https://" value="${esc(v)}"></div>`;
+  case 'image':{const o=v&&typeof v==='object'?v:{};return `<fieldset class="fld imgf" data-col="${c.id}"><legend>${esc(c.label)}</legend><div class="prev">${o.img?`<img data-img="${esc(o.img)}" alt="Current screenshot">`:''}</div><input type="hidden" name="${c.id}__img" value="${esc(o.img||'')}"><div class="opts"><label class="btn">Upload screenshot<input type="file" accept="image/*" data-up="${c.id}" hidden></label><button type="button" class="btn" data-clrimg="${c.id}"${o.img?'':' hidden'}>Remove</button></div><small>Or paste a screenshot with Ctrl+V while this form is open.</small><label for="${id}u" style="margin-top:6px;font-weight:600;font-size:14px">Link</label><input id="${id}u" name="${c.id}__url" type="url" placeholder="https://" value="${esc(o.url||'')}"></fieldset>`}
+  default:return `<div class="fld">${lab}<input id="${id}" name="${c.id}" type="text" value="${esc(v)}"${req?' required':''}></div>`;
+ }
+}
+function openRow(id){
+ const t=tabOf(cur);if(!t||!canWrite())return;
+ const r=id?(rows[t.id]||[]).find(x=>x.id===id):null;if(id&&!r)return;
+ editing={tab:t.id,id:r?r.id:null};pend={};
+ const tc=titleCol(t);
+ $('#dlgt').textContent=(r?'Edit ':'Add ')+(t.one||'row');
+ $('#fields').innerHTML=cols(t).map(c=>field(c,r?(r.cells||{})[c.id]:'',c===tc&&c.type==='text')).join('')||'<p class="mute">This tab has no columns yet. Add some under Columns first.</p>';
+ show($('#dlg'));hydrate($('#fields'));
+ const f=$('#fields input:not([type=hidden]):not([type=file]),#fields textarea,#fields select');if(f)f.focus();
+}
+async function setPending(col,file){
+ if(!file||!/^image\//.test(file.type)){toast('That file is not an image.');return}
+ const d=await compress(file);if(!d){toast('That image could not be read or is too large.');return}
+ pend[col]=d;const box=$(`.imgf[data-col="${col}"]`);if(!box)return;
+ box.querySelector('.prev').innerHTML='<img alt="New screenshot">';box.querySelector('.prev img').src=d;
+ box.querySelector('[data-clrimg]').hidden=false;
+}
+async function moveRow(id,dir){
+ const t=tabOf(cur);if(!t)return;
+ const r0=(rows[t.id]||[]).find(x=>x.id===id);if(!r0)return;
+ let s=sortedRows(t.id);if(t.group)s=s.filter(x=>(x.cells||{})[t.group]===(r0.cells||{})[t.group]);
+ const i=s.findIndex(x=>x.id===id),j=i+dir;if(i<0||j<0||j>=s.length)return;
+ const a=clone(s[i]),b=clone(s[j]);let oa=+a.order||0,ob=+b.order||0;if(oa===ob)ob=oa+dir;
+ a.order=ob;b.order=oa;if(await putRow(t.id,a))await putRow(t.id,b);
+}
+async function removeRow(id){
+ const t=tabOf(cur);if(!t)return;const x=(rows[t.id]||[]).find(y=>y.id===id);if(!x)return;
+ const keep=clone(x),tc=titleCol(t),name=String(tc?cellText(tc,(keep.cells||{})[tc.id]):'').slice(0,60)||'row';
+ if(await delRow(t.id,id))toast(`Deleted “${name}”`,'Undo',()=>putRow(t.id,keep).then(ok=>{if(ok)toast('Restored')}));
+}
+
+function renderCols(){
+ const t=tabOf(cwTab);
+ $('#clist').innerHTML=cw.length?cw.map((c,i)=>`<div class="crow"><input aria-label="Column name" data-lab="${i}" value="${esc(c.label)}"><span class="ctype">${esc(TYPES[c.type]||c.type)}${t&&c.id===t.group?' · groups the tab':''}</span>${c.type==='select'?`<input class="copts" aria-label="Dropdown options for ${esc(c.label)}" data-opts="${i}" value="${esc((c.options||[]).join(', '))}" placeholder="Options, comma separated">`:''}<span class="cb"><button type="button" class="mini" data-cmv="-1" data-i="${i}"${i===0?' disabled':''}>Move up</button><button type="button" class="mini" data-cmv="1" data-i="${i}"${i===cw.length-1?' disabled':''}>Move down</button><button type="button" class="mini del" data-cdel="${i}"${t&&c.id===t.group?' disabled':''}>Delete column</button></span></div>`).join(''):'<p class="mute">No columns yet.</p>';
+}
+function openCols(){
+ const t=tabOf(cur);if(!t||!canWrite())return;
+ cwTab=t.id;cw=clone(cols(t));$('#cdlgt').textContent='Columns in '+t.title;
+ $('#nctype').innerHTML=Object.keys(TYPES).map(k=>`<option value="${k}">${TYPES[k]}</option>`).join('');
+ $('#nclabel').value='';$('#ncopts').value='';$('#ncopts').hidden=true;renderCols();show($('#cdlg'));
+}
+function openTab(id){
+ if(!canWrite())return;
+ const t=id?tabOf(id):null;tEdit=t?t.id:null;
+ $('#tdlgt').textContent=t?'Tab settings':'Add a tab';
+ $('#ttitle').value=t?t.title:'';$('#tone').value=t?(t.one||''):'';$('#tintro').value=t?(t.intro||''):'';
+ $('#tviewf').hidden=!!t;$('#tview').value='table';$('#tdel').hidden=!t;
+ show($('#tdlg'));$('#ttitle').focus();
+}
+
+function payload(ro){
+ return (async()=>{
+  const ts=tabs.map(t=>Object.assign(clone(t),{rows:clone(sortedRows(t.id))}));
+  const ids=new Set();ts.forEach(t=>cols(t).filter(c=>c.type==='image').forEach(c=>t.rows.forEach(r=>{const v=(r.cells||{})[c.id];if(v&&v.img)ids.add(v.img)})));
+  const images={};for(const id of ids){const d=await getImg(id);if(d)images[id]=d}
+  return {schema:2,docId:DOCID,savedAt:Date.now(),readonly:ro,title:'Publishing onboarding',tabs:ts,images};
+ })();
+}
+function htmlFrom(p){
+ const d=new DOMParser().parseFromString(SRC,'text/html');
+ d.documentElement.removeAttribute('data-theme');
+ d.querySelectorAll('script').forEach(s=>{if(!['seed','app','tbl'].includes(s.id))s.remove()});
+ d.getElementById('seed').textContent=JSON.stringify(p).replace(/</g,'\\u003c');
+ return '<!DOCTYPE html>\n'+d.documentElement.outerHTML;
+}
+function stamp(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+async function saveFile(name,text,type){
+ if(st.dl){try{await st.dl.save({filename:name,data:text});toast('Saved '+name);return}catch(e){if(e&&e.code==='declined')return}}
+ if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);return}
+ try{await navigator.clipboard.writeText(text);toast('Downloads are blocked here, so the file was copied. Paste it into a new file named '+name)}
+ catch(e){const ta=$('#cpout');$('#howto').hidden=false;ta.hidden=false;ta.value=text;ta.focus();ta.select();toast('Copy the selected text into a new file named '+name)}
+}
+function normalize(o){
+ if(!o||!Array.isArray(o.tabs))return null;
+ const out={tabs:[],images:{}};
+ o.tabs.forEach((t,i)=>{
+  if(!t||typeof t!=='object')return;
+  const id=okId(t.id)?t.id:rid('t'),cs=Array.isArray(t.columns)?t.columns.filter(c=>c&&okId(c.id)&&TYPES[c.type]).map(c=>({id:c.id,label:String(c.label||c.id),type:c.type,...(Array.isArray(c.options)?{options:c.options.map(String)}:{})})):[];
+  const rs=Array.isArray(t.rows)?t.rows.filter(r=>r&&typeof r==='object').map((r,k)=>({id:okId(r.id)?r.id:rid('r'),order:+r.order||k+1,cells:r.cells&&typeof r.cells==='object'?clone(r.cells):{}})):[];
+  out.tabs.push({id,title:String(t.title||'Untitled tab'),one:String(t.one||'row'),order:+t.order||i+1,view:['table','cards','checklist','strata'].includes(t.view)?t.view:'table',group:t.group||'',sub:t.sub||'',intro:String(t.intro||''),columns:cs,rows:rs});
+ });
+ if(o.images&&typeof o.images==='object')Object.keys(o.images).forEach(k=>{const v=o.images[k];if(okId(k)&&typeof v==='string'&&/^data:image\//.test(v))out.images[k]=v});
+ return out.tabs.length?out:null;
+}
+async function replaceAll(p){
+ if(!canWrite())return;
+ if(st.mode==='local'){loadDoc(p);$('#note').hidden=true;changed();toast('Content replaced');return}
+ toast('Saving… keep this page open');
+ for(const k of Object.keys(p.images))if(!await putImg(k,p.images[k]))return;
+ const keep=new Set(p.tabs.map(t=>t.id));
+ for(const t of tabs.slice())if(!keep.has(t.id)&&!await delTab(t.id))return;
+ for(const t of p.tabs){
+  const nt=clone(t);delete nt.rows;if(!await putTab(nt))return;
+  const ids=new Set(t.rows.map(r=>r.id));
+  for(const r of (rows[t.id]||[]).slice())if(!ids.has(r.id)&&!await delRow(t.id,r.id))return;
+  for(const r of t.rows){if(!await putRow(t.id,r))return;await sleep(30)}
+ }
+ toast('Content replaced');
+}
+
+function startStatic(){
+ st.mode='static';st.ro=true;
+ tabs=(seed.tabs||[]).map(t=>{const c=clone(t);delete c.rows;return c}).sort(byOrder);
+ rows={};(seed.tabs||[]).forEach(t=>{rows[t.id]=clone(t.rows||[])});
+ imgs=Object.assign({},seed.images||{});
+ st.me=Object.assign({done:{},role:'all'},lsGet(KEY+'.me')||{});
+ pickTab();setMode();renderAll();
+}
+async function saveMe(){
+ if(st.mode==='shared'&&st.uid){
+  if(meBusy){meAgain=true;return}
+  meBusy=true;do{meAgain=false;try{await st.db.doc(`data/users/${st.uid}/state`).set(clone(st.me))}catch(e){}}while(meAgain);meBusy=false;
+ }else lsSet(KEY+'.me',st.me);
+}
+async function startLocal(){
+ st.mode='local';st.ro=false;
+ st.me=Object.assign({done:{},role:'all'},lsGet(KEY+'.me')||{});
+ const stored=await kvGet('doc:'+DOCID),fileAt=+seed.savedAt||0,locAt=stored&&Array.isArray(stored.tabs)?+stored.savedAt||0:0;
+ if(locAt>fileAt){
+  loadDoc(stored);
+  $('#notetxt').textContent=`Showing changes saved in this browser on ${fdate(locAt)}. They are newer than this file (${fdate(fileAt)}). Download an editable copy to pass them on.`;
+  $('#note').hidden=false;
+ }else loadDoc(seed);
+ pickTab();setMode();renderAll();
+}
+async function boot(){
+ const cl=window.claude;
+ if(seed.readonly){startStatic();return}
+ if(!cl||typeof cl.use!=='function'){startLocal();return}
+ setMode();renderAll();
+ let db=null,user=null;
+ try{[db,user,st.dl]=await Promise.all([cl.use('db'),cl.use('user'),cl.use('downloads').catch(()=>null)])}catch(e){}
+ if(!db){startStatic();return}
+ st.mode='shared';st.db=db;st.ro=false;
+ if(user){try{st.uid=await user.id()}catch(e){st.uid=null}try{if(await user.can('data.write')===false)st.ro=true}catch(e){}}
+ if(st.uid){try{db.doc(`data/users/${st.uid}/state`).onSnapshot(s=>{if(meBusy)return;if(s.exists)st.me=Object.assign({done:{},role:'all'},clone(s.data()));renderMe();applyFilter();renderTabs();if((tabOf(cur)||{}).view==='checklist')renderPanel()},()=>{})}catch(e){st.uid=null}}
+ if(!st.uid)st.me=Object.assign({done:{},role:'all'},lsGet(KEY+'.me')||{});
+ setMode();renderAll();
+ const tm=setTimeout(()=>{if(!st.loaded)toast('Shared storage is slow to answer. Content may be incomplete.')},10000);
+ db.collection('tabs').onSnapshot(s=>{
+  tabs=s.docs.map(d=>Object.assign(clone(d.data()),{id:d.id})).sort(byOrder);
+  if(!s.metadata.fromCache){st.loaded=true;clearTimeout(tm)}
+  tabs.forEach(t=>{const id=t.id;if(subs[id])return;try{subs[id]=db.doc('tabs/'+id).collection('rows').onSnapshot(rs=>{rows[id]=rs.docs.map(d=>Object.assign(clone(d.data()),{id:d.id}));if(id===cur)renderPanel();renderTabs();stats()},()=>{if(!rows[id])rows[id]=[];if(id===cur)renderPanel()})}catch(e){rows[id]=rows[id]||[]}});
+  Object.keys(subs).forEach(id=>{if(!tabOf(id)){try{subs[id]()}catch(e){}delete subs[id];delete rows[id]}});
+  pickTab();renderAll();
+ },()=>{st.loaded=true;clearTimeout(tm);renderAll();toast('Could not load the tabs.')});
+}
+
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.close!==undefined){const dl=b.closest('dialog');if(dl)hide(dl);return}
+ if(d.tab!==undefined){go(d.tab);return}
+ if(d.go){go(d.go);document.querySelector('.tabbar').scrollIntoView({block:'start'});return}
+ if(d.role){st.me.role=d.role;saveMe();renderMe();renderTabs();applyFilter();return}
+ if(d.pick){st.sel[cur]=d.pick;renderPanel();if(innerWidth<1000){const x=$('#detail');if(x)x.scrollIntoView({block:'nearest'})}return}
+ if(d.view){const s=await getImg(d.view);if(s&&/^data:image\//.test(s)){$('#lbimg').src=s;show($('#lb'))}return}
+ if(d.copy!==undefined){const box=b.closest('.codebox'),v=box?box.querySelector('code').textContent:'';try{await navigator.clipboard.writeText(v);b.textContent='Copied';setTimeout(()=>{b.textContent='Copy'},1500)}catch(err){const r=document.createRange();r.selectNodeContents(box.querySelector('code'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Copy is blocked here: the text is selected, press Ctrl+C')}return}
+ if(d.ed){openRow(d.ed);return}
+ if(d.del){removeRow(d.del);return}
+ if(d.mv){moveRow(d.id,+d.mv);return}
+ if(d.addrow!==undefined){openRow();return}
+ if(d.cols!==undefined){openCols();return}
+ if(d.tset!==undefined){openTab(cur);return}
+ if(d.addtab!==undefined){openTab();return}
+ if(d.starter!==undefined){const p=normalize(seed);if(p&&await ask('Load the starter tabs and rows?','Load'))replaceAll(p);return}
+ if(d.usefile!==undefined){if(await ask("Discard the changes saved in this browser and show the file's version instead?",'Use the file')){loadDoc(seed);$('#note').hidden=true;changed();toast("Showing the file's version")}return}
+ if(d.clrimg){pend[d.clrimg]=null;const box=b.closest('.imgf');box.querySelector('.prev').innerHTML='';box.querySelector(`[name="${d.clrimg}__img"]`).value='';b.hidden=true;return}
+ if(d.cmv){const i=+d.i,j=i+(+d.cmv);if(j<0||j>=cw.length)return;[cw[i],cw[j]]=[cw[j],cw[i]];renderCols();return}
+ if(d.cdel!==undefined){cw.splice(+d.cdel,1);renderCols();return}
+ if(d.cadd!==undefined){const l=$('#nclabel').value.trim(),ty=$('#nctype').value;if(!l){$('#nclabel').focus();return}const c={id:rid('k'),label:l,type:ty};if(ty==='select')c.options=$('#ncopts').value.split(',').map(s=>s.trim()).filter(Boolean);cw.push(c);$('#nclabel').value='';$('#ncopts').value='';renderCols();toast(`Column “${l}” added. Save columns to keep it.`);return}
+});
+$('#panel').addEventListener('change',e=>{
+ const t=e.target;if(!t.dataset||!t.dataset.done)return;
+ if(t.checked)st.me.done[t.dataset.done]=Date.now();else delete st.me.done[t.dataset.done];
+ const li=t.closest('li');if(li)li.classList.toggle('done',t.checked);progress();saveMe();
+});
+$('#q').addEventListener('input',()=>{renderTabs();applyFilter()});
+window.addEventListener('hashchange',()=>{const h=decodeURIComponent(location.hash.slice(1));if(tabOf(h)&&h!==cur){cur=h;renderTabs();renderPanel()}});
+$('#editbtn').addEventListener('click',()=>setEdit(!document.body.classList.contains('editing')));
+$('#lb').addEventListener('click',e=>{if(e.target===$('#lb'))hide($('#lb'))});
+$('#fields').addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.up&&t.files&&t.files[0]){setPending(t.dataset.up,t.files[0]);t.value=''}});
+$('#dlg').addEventListener('paste',e=>{const it=[...(e.clipboardData&&e.clipboardData.items||[])].find(i=>i.type.startsWith('image/'));const box=$('#fields .imgf');if(!it||!box)return;e.preventDefault();setPending(box.dataset.col,it.getAsFile())});
+$('#frm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!editing)return;
+ const t=tabOf(editing.tab);if(!t)return;
+ const fd=new FormData($('#frm')),old=editing.id?(rows[t.id]||[]).find(x=>x.id===editing.id):null;
+ const r=old?clone(old):{id:rid('r'),order:Math.max(0,...(rows[t.id]||[]).map(x=>+x.order||0))+1,cells:{}};
+ r.cells=r.cells&&typeof r.cells==='object'?r.cells:{};
+ const btn=$('#frmsave');btn.disabled=true;
+ try{
+  for(const c of cols(t)){
+   if(c.type==='roles')r.cells[c.id]=fd.getAll(c.id).filter(k=>ROLE[k]);
+   else if(c.type==='image'){
+    let img=String(fd.get(c.id+'__img')||'');const url=String(fd.get(c.id+'__url')||'').trim();
+    if(pend[c.id]){const iid=rid('i');if(!await putImg(iid,pend[c.id]))return;img=iid}
+    r.cells[c.id]=img||url?{img,url}:null;
+   }else r.cells[c.id]=String(fd.get(c.id)||'').trim();
+  }
+ }finally{btn.disabled=false}
+ r.updatedAt=Date.now();hide($('#dlg'));editing=null;pend={};
+ if(t.view==='strata')st.sel[t.id]=r.id;
+ if(await putRow(t.id,r))toast(old?'Saved':'Added');
+});
+$('#clist').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(d.lab!==undefined)cw[+d.lab].label=t.value;if(d.opts!==undefined)cw[+d.opts].options=t.value.split(',').map(s=>s.trim()).filter(Boolean)});
+$('#nctype').addEventListener('change',()=>{$('#ncopts').hidden=$('#nctype').value!=='select'});
+$('#csave').addEventListener('click',async()=>{
+ const t=tabOf(cwTab);if(!t)return;
+ const nt=clone(t);nt.columns=cw.filter(c=>String(c.label).trim()).map(c=>Object.assign(c,{label:String(c.label).trim()}));
+ hide($('#cdlg'));if(await putTab(nt))toast('Columns saved');
+});
+$('#tfrm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const title=$('#ttitle').value.trim();if(!title)return;
+ const one=$('#tone').value.trim()||'row',intro=$('#tintro').value.trim();
+ hide($('#tdlg'));
+ if(tEdit){const t=tabOf(tEdit);if(!t)return;const nt=Object.assign(clone(t),{title,one,intro});if(await putTab(nt))toast('Tab saved');return}
+ const view=$('#tview').value,base=title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,30)||'tab';
+ let id=base,n=2;while(tabOf(id))id=base+'-'+n++;
+ const nt={id,title,one,intro,view,order:Math.max(0,...tabs.map(x=>+x.order||0))+1,columns:clone(DEFCOLS[view]||DEFCOLS.table)};
+ if(view==='checklist')nt.group='day';
+ if(await putTab(nt)){cur=id;try{location.hash=id}catch(err){}renderAll();toast('Tab added. Use Columns to shape it.')}
+});
+$('#tdel').addEventListener('click',async()=>{
+ const t=tabOf(tEdit);if(!t)return;hide($('#tdlg'));
+ const n=(rows[t.id]||[]).length;
+ if(await ask(`Delete the tab “${t.title}” and its ${n} row${n===1?'':'s'}? This can't be undone, so back up as JSON first if unsure.`,'Delete tab')){if(await delTab(t.id)){toast('Tab deleted');cur='';pickTab();renderAll()}}
+});
+$('#pubbtn').addEventListener('click',async()=>{
+ const b=$('#pubbtn');b.disabled=true;
+ try{const p=await payload(true);await saveFile(`publishing-onboarding-${stamp()}.html`,htmlFrom(p),'text/html')}finally{b.disabled=false}
+});
+$('#copybtn').addEventListener('click',async()=>{
+ const b=$('#copybtn');b.disabled=true;
+ try{const p=await payload(false);await saveFile(`publishing-onboarding-EDITABLE-${stamp()}.html`,htmlFrom(p),'text/html')}finally{b.disabled=false}
+});
+$('#exJson').addEventListener('click',async()=>{const p=await payload(false);saveFile(`publishing-onboarding-backup-${stamp()}.json`,JSON.stringify(p,null,1),'application/json')});
+$('#imp').addEventListener('change',async e=>{
+ const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+ let o=null;
+ try{const txt=await f.text();if(/^\s*</.test(txt)){const s=new DOMParser().parseFromString(txt,'text/html').getElementById('seed');o=s?JSON.parse(s.textContent):null}else o=JSON.parse(txt)}catch(err){o=null}
+ const p=normalize(o);if(!p){toast('That file is not an onboarding page or backup.');return}
+ const n=p.tabs.reduce((s,t)=>s+t.rows.length,0);
+ if(await ask(`Replace everything here with the ${p.tabs.length} tabs and ${n} rows in “${f.name}”?`+(st.mode==='shared'?' Everyone with access will see the change.':''),'Replace'))replaceAll(p);
+});
+
+boot();
+}
+</script>
+</body>
+</html>

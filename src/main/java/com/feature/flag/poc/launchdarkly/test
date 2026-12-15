@@ -1,1 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Knowledge holder</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#0b0b10;--mut:#56606b;--band:#00a862;--bink:#04140c;--mist:#eafaf2;--line:#d3e5da;--warn:#b42318;--mark:#c9f5dd;--acc:#00a862;--codebg:#f3f7f5}
+@media (prefers-color-scheme:dark){:root{--bg:#07130d;--ink:#e7f4ec;--mut:#93ab9d;--band:#0b4a2e;--bink:#eafaf2;--mist:#0e2018;--line:#1f3a2c;--warn:#ff8a80;--mark:#1f6b45;--codebg:#0c1c14}}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;overflow-x:clip}
+h1,h2,h3,h4,h5{font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;font-weight:600;line-height:1.15;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button,a.btn{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:inherit;white-space:nowrap}
+button.pri{background:var(--ink);color:var(--bg);border-color:transparent}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px;min-height:44px}
+code,pre,.mono{font-family:"Cascadia Mono",Consolas,ui-monospace,monospace;font-size:14px;overflow-wrap:anywhere}
+mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
+.wrap{max-width:1320px;margin:0 auto;padding-left:clamp(16px,3vw,32px);padding-right:clamp(16px,3vw,32px)}
+.meta{font-size:13px;color:var(--mut)}.eb{display:flex;flex-wrap:wrap;gap:8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
 
+<header id="top">
+<style>
+#top{background:var(--band);color:var(--bink);padding:20px 0 22px}
+#top .row1{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+#top h1{font-size:clamp(30px,4.5vw,44px);line-height:1.05}
+#top .sub{margin:6px 0 0;font-size:15px}
+#top .acts{display:flex;flex-wrap:wrap;gap:8px}
+#top .acts button{background:transparent;border-color:currentColor;color:inherit}
+#top .acts button.pri{background:var(--bink);color:var(--bg);border-color:transparent}
+.sbox{position:relative;margin-top:18px}
+.sbox input{min-height:60px;font-size:20px;padding:0 18px 0 54px;border:0;border-radius:14px;background:var(--bg);color:var(--ink);box-shadow:0 2px 0 rgb(0 0 0/.14)}
+.sbox svg{position:absolute;left:18px;top:50%;transform:translateY(-50%);color:var(--mut);pointer-events:none}
+.hint{font-size:13px;margin:8px 2px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chips button{min-height:40px;border-radius:999px;background:transparent;border:1px solid currentColor;color:inherit;font-size:14px;padding:0 14px}
+.chips button[aria-pressed=true]{background:var(--bink);color:var(--bg);border-color:transparent}
+.chips .n{opacity:.7;font-weight:400}
+</style>
+<div class="wrap">
+  <div class="row1">
+    <div>
+      <h1>Knowledge holder</h1>
+      <p class="sub" id="status">No folder connected</p>
+    </div>
+    <div class="acts">
+      <button type="button" id="folderBtn" disabled>Folder</button>
+      <button type="button" id="lockBtn" disabled>Lock</button>
+      <button type="button" id="newBtn" class="pri" disabled>New item</button>
+    </div>
+  </div>
+  <div class="sbox" role="search">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+    <input id="q" type="search" placeholder="Search everything — titles, values, write-ups, tags" autocomplete="off" spellcheck="false" aria-label="Search your knowledge" disabled>
+  </div>
+  <p class="hint">/ or Ctrl+K to search · ↑ ↓ to move · Enter copies the selected value · Esc clears</p>
+  <div class="chips" id="chips"></div>
+</div>
+</header>
+
+<section id="gate" class="wrap">
+<style>
+#gate{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:28px;padding-top:28px;padding-bottom:40px;align-items:start}
+@media(max-width:860px){#gate{grid-template-columns:minmax(0,1fr)}}
+#gate h2{font-size:clamp(26px,3vw,34px);margin-bottom:12px}
+#gate p{max-width:62ch;margin:0 0 16px}
+.tree{background:var(--mist);border:1px solid var(--line);border-radius:16px;padding:20px 22px;font-family:"Cascadia Mono",Consolas,monospace;font-size:14px;line-height:1.9}
+.tree div{display:flex;gap:10px;align-items:baseline;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tree .in{padding-left:22px}.tree .in2{padding-left:44px;color:var(--mut)}
+.tree i{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none;transform:translateY(-1px)}
+.tree small{font-family:"Segoe UI",system-ui,sans-serif;color:var(--mut);font-size:13px}
+</style>
+<div>
+  <h2 id="gH">Choose a folder for your knowledge</h2>
+  <p id="gP">Each item is saved as a readable Markdown file in that folder, sorted into sub-folders by type. Pick a folder inside OneDrive (for example <b>Documents\Knowledge</b>) so it is backed up. Nothing leaves your laptop.</p>
+  <div class="eb">
+    <button type="button" class="pri" id="gPick">Choose folder</button>
+    <button type="button" class="pri" id="gRe" hidden>Reconnect</button>
+    <button type="button" id="gBrowser">Try it without a folder</button>
+  </div>
+  <p class="meta" id="gNote" style="margin-top:14px"></p>
+</div>
+<div class="tree" aria-label="How the folder will look">
+  <div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Knowledge</div>
+  <div class="in"><i style="background:#1d6fd6"></i>links/ <small>URLs and portals</small></div>
+  <div class="in2">jenkins-prod-pipeline.md</div>
+  <div class="in"><i style="background:#7048e8"></i>files/ <small>paths and shared drives</small></div>
+  <div class="in"><i style="background:#0b8a5e"></i>commands/ <small>SQL, JQL, CLI, config</small></div>
+  <div class="in"><i style="background:#b7791f"></i>howto/ <small>steps and runbooks</small></div>
+  <div class="in"><i style="background:#c2255c"></i>people/ <small>who owns what</small></div>
+  <div class="in"><i style="background:#d9480f"></i>passwords/ <small>values encrypted</small></div>
+  <div class="in"><i style="background:#868e96"></i>notes/</div>
+  <div class="in">INDEX.md <small>list of everything, rebuilt on save</small></div>
+  <div class="in">.vault.json <small>passphrase check, no secrets</small></div>
+</div>
+</section>
+
+<div id="app" class="wrap" hidden>
+<style>
+#app{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;padding-top:20px;padding-bottom:28px;align-items:start}
+@media(max-width:900px){#app{grid-template-columns:minmax(0,1fr)}}
+#note{grid-column:1/-1;background:var(--mist);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:15px}
+#list{display:flex;flex-direction:column;gap:6px}
+.row{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.row.on{background:var(--mist);border-color:var(--acc)}
+.rmain{flex:1;display:grid;gap:2px;justify-content:stretch;text-align:left;border:0;background:transparent;padding:9px 12px;white-space:normal;font-weight:400}
+.rt{display:flex;align-items:center;gap:8px;font-weight:600}
+.rt i,.ty i,.tp i{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.rv{font-family:"Cascadia Mono",Consolas,monospace;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rg{font-size:13px;color:var(--mut)}
+.rc{border:0;border-left:1px solid var(--line);border-radius:0 12px 12px 0;background:transparent;color:var(--mut)}
+.rc:hover{color:var(--ink)}
+.more{font-size:14px;color:var(--mut);padding:6px 4px}
+.empty{border:1px dashed var(--line);border-radius:16px;padding:clamp(20px,3vw,28px);background:var(--mist)}
+.empty h2{font-size:clamp(22px,2.6vw,28px);margin-bottom:10px}
+.empty p{margin:0 0 16px;max-width:60ch}
+</style>
+<div id="note" hidden></div>
+<div id="list" role="listbox" aria-label="Results"></div>
+<style>
+#detail{position:sticky;top:12px;border:1px solid var(--line);border-radius:16px;padding:clamp(16px,2.4vw,26px);max-height:calc(100vh - 24px);overflow:auto;background:var(--bg)}
+@media(max-width:900px){#detail{position:static;max-height:none}}
+.dtop{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.ty{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:var(--mut);font-weight:600}
+.path{font-size:13px;color:var(--mut)}
+#detail h2.title{font-size:clamp(24px,2.6vw,32px);margin-bottom:14px;overflow-wrap:anywhere}
+.dv{background:var(--mist);border-radius:12px;padding:12px 12px 12px 14px;display:grid;gap:8px;margin-bottom:12px}
+.dvl{font-size:13px;color:var(--mut);font-weight:600}
+.dv code,.dv pre{font-size:15px;margin:0;white-space:pre-wrap}
+.dv code.dim{letter-spacing:.12em;color:var(--mut)}
+.dvb{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.peek{margin-left:auto;border-color:transparent;background:transparent;color:var(--mut);opacity:.5;padding:0 10px}
+.peek:hover,.peek:focus-visible{opacity:1}
+.usr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;color:var(--mut);margin-bottom:12px}
+.usr code{flex:1 1 140px;color:var(--ink);font-size:15px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.tag{min-height:36px;border-radius:999px;font-size:14px;font-weight:500;color:var(--mut);padding:0 12px}
+.body{border-top:1px solid var(--line);padding-top:6px}
+.body h2,.body h3,.body h4,.body h5{font-size:18px;margin:18px 0 6px}
+.body p{margin:0 0 10px}.body ul,.body ol{margin:0 0 10px;padding-left:24px}.body li{margin:3px 0}
+.body a{color:inherit}
+.body code{background:var(--codebg);border:1px solid var(--line);border-radius:5px;padding:0 4px}
+.code{position:relative;margin:0 0 12px}
+.code pre{background:var(--codebg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0;overflow-x:auto;white-space:pre}
+.code pre code{background:none;border:0;padding:0}
+.code button{position:absolute;top:6px;right:6px;min-height:34px;font-size:13px;padding:0 10px}
+.dfoot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+.dfoot .eb{margin-left:auto}
+.danger{color:var(--warn)}
+.dempty{color:var(--mut);padding:20px 4px}
+</style>
+<section id="detail" aria-live="polite">
+</section>
+</div>
+
+<footer id="tips" class="wrap" hidden>
+<style>
+#tips{padding-bottom:48px}
+#tips .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:26px;border-top:1px solid var(--line);padding-top:24px}
+#tips h2{font-size:20px;margin-bottom:8px}
+#tips p,#tips li{color:var(--mut);font-size:15px}
+#tips ul{margin:0;padding-left:18px;display:grid;gap:5px}
+#tips code{font-size:13px}
+</style>
+<div class="g">
+  <div><h2>Write it so you can find it</h2><ul>
+    <li>Title = what you would type to search for it.</li>
+    <li>Put the thing you copy in the value; put the why and how in the write-up.</li>
+    <li>Use the template headings. Add 2–4 tags (system, environment, team).</li>
+  </ul></div>
+  <div><h2>Use the folder outside this page</h2><ul>
+    <li>It is plain Markdown: search it in IntelliJ or VS Code with <code>Ctrl+Shift+F</code>, or in Windows Explorer.</li>
+    <li>Ask Claude Code: <code>Read INDEX.md in my Knowledge folder and find the Jenkins prod link.</code></li>
+    <li>Edits made in other editors show up here when you come back to this tab.</li>
+  </ul></div>
+  <div><h2>Passwords</h2><ul>
+    <li>Values are encrypted (AES-256-GCM) before they are written. The key comes from your passphrase, which is never stored.</li>
+    <li>Forget the passphrase and those values can't be recovered.</li>
+    <li>Locks again after 15 minutes without activity. Check your company's policy before keeping work passwords here.</li>
+  </ul></div>
+</div>
+</footer>
+
+<style>
+dialog{border:0;border-radius:16px;padding:0;width:min(820px,calc(100vw - 24px));max-height:calc(100vh - 24px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgb(0 0 0/.35)}
+dialog.sm{width:min(520px,calc(100vw - 24px))}
+dialog::backdrop{background:rgb(4 20 12/.55)}
+dialog form,.dwrap{display:flex;flex-direction:column;max-height:calc(100vh - 24px)}
+.dh{padding:18px 22px 6px}.dh h2{font-size:24px}
+.db{padding:8px 22px 4px;overflow:auto;display:grid;gap:14px}
+.db>label,.lab{display:grid;gap:6px;font-weight:600;font-size:15px}
+.db p{margin:0;color:var(--mut);font-size:15px}
+.df{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;padding:14px 22px 18px;border-top:1px solid var(--line);margin-top:10px}
+.df .meta{margin-right:auto;align-self:center}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
+.vrow{display:flex;gap:8px}.vrow input{flex:1}
+fieldset{border:0;padding:0;margin:0}legend{font-weight:600;font-size:15px;margin-bottom:6px;padding:0}
+#eTypes{display:flex;flex-wrap:wrap;gap:8px}
+.tp{position:relative}
+.tp input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.tp span{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 14px;border:1px solid var(--line);border-radius:999px;cursor:pointer;font-weight:600;font-size:15px}
+.tp input:checked+span{background:var(--ink);color:var(--bg);border-color:transparent}
+.tp input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
+#eBody,#eValT{font-family:"Cascadia Mono",Consolas,monospace;font-size:14px;line-height:1.5}
+.bh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.bh button{min-height:36px;font-size:14px}
+.err{color:var(--warn)!important;min-height:1.3em;font-size:14px!important}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:10;display:flex;gap:12px;align-items:center;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;max-width:calc(100vw - 24px);box-shadow:0 10px 30px rgb(0 0 0/.3);font-size:15px}
+#toast button{background:transparent;color:inherit;border-color:currentColor;min-height:38px}
+</style>
+
+<dialog id="dEdit" aria-labelledby="eH">
+<form id="eForm" novalidate>
+  <div class="dh"><h2 id="eH">New item</h2></div>
+  <div class="db">
+    <label>Title<input id="eTitle" maxlength="160" autocomplete="off" placeholder="What you would type to find it, e.g. Jenkins prod pipeline"></label>
+    <fieldset><legend>Type</legend><div id="eTypes"></div></fieldset>
+    <div class="lab"><label for="eValI" id="eValLab">Value</label>
+      <div class="vrow"><input id="eValI" maxlength="5000" autocomplete="off" spellcheck="false"><button type="button" id="eShow" hidden>Show</button><button type="button" id="eGen" hidden>Generate</button></div>
+      <textarea id="eValT" rows="5" spellcheck="false" hidden aria-labelledby="eValLab"></textarea>
+    </div>
+    <div class="two">
+      <label id="eUserL" hidden>Username<input id="eUser" maxlength="200" autocomplete="off" spellcheck="false"></label>
+      <label>Tags<input id="eTags" autocomplete="off" placeholder="Comma separated, e.g. jenkins, prod"></label>
+    </div>
+    <div class="lab">
+      <div class="bh"><label for="eBody">Write-up</label><button type="button" id="eTpl">Insert template</button></div>
+      <textarea id="eBody" rows="14" spellcheck="true" placeholder="Markdown: ## heading, - bullet, 1. step, `code`, ```code block```, **bold**"></textarea>
+    </div>
+    <p class="meta" id="eLockNote" hidden>The password is encrypted with your passphrase before it is written to the file. Username, tags and write-up are not encrypted.</p>
+    <p class="err" id="eErr"></p>
+  </div>
+  <div class="df"><span class="meta">Ctrl+S saves</span><button type="button" id="eCancel">Cancel</button><button class="pri" id="eSave">Save</button></div>
+</form>
+</dialog>
+
+<dialog id="dPass" class="sm" aria-labelledby="pH">
+<form id="pForm" novalidate>
+  <div class="dh"><h2 id="pH">Unlock</h2></div>
+  <div class="db">
+    <p id="pMsg"></p>
+    <label>Passphrase<input id="p1" type="password" autocomplete="current-password"></label>
+    <label id="p2L">Repeat passphrase<input id="p2" type="password" autocomplete="new-password"></label>
+    <p class="err" id="pErr"></p>
+  </div>
+  <div class="df"><button type="button" id="pCancel">Cancel</button><button class="pri" id="pOk">Unlock</button></div>
+</form>
+</dialog>
+
+<dialog id="dFolder" class="sm" aria-labelledby="fH">
+<div class="dwrap">
+  <div class="dh"><h2 id="fH">Folder</h2></div>
+  <div class="db"><p id="fInfo"></p></div>
+  <div class="df">
+    <button type="button" id="fReload">Reload from folder</button>
+    <button type="button" id="fCopy" hidden>Copy everything to a real folder</button>
+    <button type="button" id="fSwitch">Choose another folder</button>
+    <button type="button" class="pri" id="fClose">Close</button>
+  </div>
+</div>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite" hidden><span id="tMsg"></span><button type="button" id="tAct" hidden></button></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const TYPES = [
+  {k:'link', l:'Link', p:'Links', d:'links', c:'#1d6fd6', val:'URL', ph:'https://…', req:true},
+  {k:'file', l:'File / path', p:'Files', d:'files', c:'#7048e8', val:'File name or path', ph:'\\\\share\\team\\runbook.docx', req:true},
+  {k:'command', l:'Command / query', p:'Commands', d:'commands', c:'#0b8a5e', val:'Command, query or config', ph:'SELECT …   /   aws s3 ls …   /   project = PUB', req:true, multi:true},
+  {k:'howto', l:'How-to', p:'How-tos', d:'howto', c:'#b7791f', val:'Main link or path', ph:'https://… (optional)'},
+  {k:'person', l:'Person', p:'People', d:'people', c:'#c2255c', val:'Email or Teams name', ph:'name@company.com'},
+  {k:'password', l:'Password', p:'Passwords', d:'passwords', c:'#d9480f', val:'Password', ph:'', req:true, secret:true},
+  {k:'note', l:'Note', p:'Notes', d:'notes', c:'#868e96', val:'Value', ph:'Anything you want to copy (optional)'}
+];
+const TY = Object.fromEntries(TYPES.map(t => [t.k, t]));
+const TPL = {
+  link:'## What it is\n\n\n## When to use it\n\n\n## Access needed\n\n',
+  file:"## What's in it\n\n\n## Who updates it\n\n\n## Notes\n\n",
+  command:'## What it does\n\n\n## When to run it\n\n\n## Example output / notes\n\n',
+  howto:'## Goal\n\n\n## Before you start\n\n- \n\n## Steps\n\n1. \n2. \n3. \n\n## Check it worked\n\n\n## If it fails\n\n',
+  person:'## Role\n\n\n## Team\n\n\n## Owns / approves\n\n- \n\n## Ask them about\n\n- \n',
+  password:'## Used for\n\n\n## Where to log in\n\n\n## Expiry / rotation\n\n',
+  note:''
+};
+const S = {root:null, mode:null, name:'', items:new Map(), view:[], sel:null, filter:'all', q:'', key:null, vault:null,
+  plain:new Map(), shown:new Set(), editing:null, bodyTouched:false, typeTouched:false, formShow:false, formMulti:false,
+  force:false, busy:false, scanning:false, last:Date.now()};
+const fsOK = typeof window.showDirectoryPicker === 'function';
+const opfsOK = !!(navigator.storage && navigator.storage.getDirectory);
+const cryptoOK = !!(window.crypto && crypto.subtle && window.isSecureContext !== false);
+const ITER = 600000, LOCK_MS = 15 * 60 * 1000, CHECK = 'knowledge-holder-ok', LIMIT = 300;
+const te = new TextEncoder(), td = new TextDecoder();
+const LOCK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+const UNLOCK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.8"/></svg>';
+const KEY = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.2-8.2M16 7l2.5 2.5M14 9l2 2"/></svg>';
+
+/* ---------- helpers ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const b64 = buf => { const a = new Uint8Array(buf); let s = ''; for (let i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const toks = q => q.toLowerCase().split(/\s+/).filter(Boolean);
+const oneLine = v => { const s = String(v || '').split('\n')[0]; return s.length > 140 ? s.slice(0, 140) + '…' : s; };
+const isEnc = v => /^enc:v1:/.test(v || '');
+const slug = t => t.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'item';
+const fmt = iso => { const d = new Date(iso); if (isNaN(d)) return ''; const n = new Date();
+  return d.toLocaleDateString(undefined, d.getFullYear() === n.getFullYear() ? {day:'numeric', month:'short'} : {day:'numeric', month:'short', year:'numeric'}); };
+
+let tTimer;
+function toast(msg, act, fn) {
+  const t = $('#toast'), b = $('#tAct');
+  $('#tMsg').textContent = msg; b.hidden = !act; b.textContent = act || '';
+  b.onclick = act ? () => { t.hidden = true; fn(); } : null;
+  t.hidden = false; clearTimeout(tTimer);
+  tTimer = setTimeout(() => { t.hidden = true; }, act ? 8000 : 2600);
+}
+function showNote(m) { const n = $('#note'); n.textContent = m || ''; n.hidden = !m; }
+function fsErr(x) {
+  const n = x && x.name;
+  if (n === 'NotAllowedError' || n === 'SecurityError') { needReconnect(); return 'The browser lost permission to the folder. Click Reconnect.'; }
+  if (n === 'NotFoundError') return 'The folder or file was moved or deleted. Use Folder → Reload.';
+  if (n === 'QuotaExceededError') return 'The disk or browser storage is full.';
+  return "Couldn't write to the folder" + (x && x.message ? ': ' + x.message : '.');
+}
+async function copyText(t, label) {
+  const done = () => toast(label ? `Copied ${label}` : 'Copied');
+  try { await navigator.clipboard.writeText(t); return done(); } catch {}
+  const ta = document.createElement('textarea');
+  ta.value = t; ta.readOnly = true; ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+  document.body.append(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch {}
+  ta.remove();
+  ok ? done() : toast('Copy was blocked. Reveal the value and copy it by hand.');
+}
+function hl(s, ts) {
+  s = String(s ?? '');
+  if (!ts.length) return esc(s);
+  const low = s.toLowerCase(), on = new Array(s.length).fill(false);
+  for (const t of ts) { let i = 0; while ((i = low.indexOf(t, i)) !== -1) { for (let j = i; j < i + t.length; j++) on[j] = true; i += t.length; } }
+  let out = '', m = false;
+  for (let i = 0; i < s.length; i++) { if (on[i] !== m) { out += on[i] ? '<mark>' : '</mark>'; m = on[i]; } out += esc(s[i]); }
+  return m ? out + '</mark>' : out;
+}
+
+/* ---------- markdown (safe: text is escaped first) ---------- */
+function inl(s) {
+  return s.split(/(`[^`]+`)/).map(part => {
+    if (/^`[^`]+`$/.test(part)) return `<code>${esc(part.slice(1, -1))}</code>`;
+    let h = esc(part);
+    h = h.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    h = h.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (m, t, u) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`);
+    h = h.replace(/(^|[\s(])(https?:\/\/[^\s<]*[^\s<.,;:!?)\]])/g, (m, p, u) => `${p}<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+    return h;
+  }).join('');
+}
+function md(src) {
+  const L = String(src || '').replace(/\r\n?/g, '\n').split('\n'); let out = '', i = 0, list = null;
+  const close = () => { if (list) { out += `</${list}>`; list = null; } };
+  const block = /^(```|#{1,4}\s|\s*[-*]\s|\s*\d+[.)]\s)/;
+  while (i < L.length) {
+    const l = L[i]; let m;
+    if (/^```/.test(l)) {
+      close(); const buf = []; i++;
+      while (i < L.length && !/^```/.test(L[i])) buf.push(L[i++]);
+      i++;
+      out += `<div class="code"><pre><code>${esc(buf.join('\n'))}</code></pre><button type="button" data-copycode>Copy</button></div>`;
+      continue;
+    }
+    if ((m = l.match(/^(#{1,4})\s+(.*)$/))) { close(); const n = Math.min(m[1].length + 1, 5); out += `<h${n}>${inl(m[2])}</h${n}>`; i++; continue; }
+    if ((m = l.match(/^\s*[-*]\s+(.*)$/))) { if (list !== 'ul') { close(); out += '<ul>'; list = 'ul'; } out += `<li>${inl(m[1])}</li>`; i++; continue; }
+    if ((m = l.match(/^\s*\d+[.)]\s+(.*)$/))) { if (list !== 'ol') { close(); out += '<ol>'; list = 'ol'; } out += `<li>${inl(m[1])}</li>`; i++; continue; }
+    if (!l.trim()) { close(); i++; continue; }
+    close(); const buf = [l]; i++;
+    while (i < L.length && L[i].trim() && !block.test(L[i])) buf.push(L[i++]);
+    out += `<p>${buf.map(inl).join('<br>')}</p>`;
+  }
+  close(); return out;
+}
+
+/* ---------- file format: front matter + markdown ---------- */
+function fmLine(k, v) {
+  if (typeof v === 'string' && v.includes('\n')) return `${k}: |-\n` + v.split('\n').map(l => '  ' + l).join('\n');
+  return `${k}: ${JSON.stringify(v)}`;
+}
+function toMd(it) {
+  const L = [fmLine('title', it.title), fmLine('type', it.type)];
+  if (it.value) L.push(fmLine('value', it.value));
+  if (it.user) L.push(fmLine('username', it.user));
+  if (it.tags.length) L.push(fmLine('tags', it.tags));
+  L.push(fmLine('created', it.created), fmLine('updated', it.updated));
+  return `---\n${L.join('\n')}\n---\n\n${it.body ? it.body.replace(/\s+$/, '') + '\n' : ''}`;
+}
+function yv(v) {
+  if (v === '') return '';
+  try { return JSON.parse(v); } catch {}
+  if (/^\[.*\]$/.test(v)) return v.slice(1, -1).split(',').map(s => s.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean);
+  if (/^'.*'$/.test(v)) return v.slice(1, -1).replace(/''/g, "'");
+  return v;
+}
+function parseMd(text) {
+  text = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
+  const m = text.match(/^---\n([\s\S]*?)\n---[ \t]*(?:\n|$)/);
+  const fm = {}; let body = text;
+  if (m) {
+    body = text.slice(m[0].length);
+    const L = m[1].split('\n');
+    for (let i = 0; i < L.length; i++) {
+      const mm = L[i].match(/^([A-Za-z_][\w-]*):[ \t]?(.*)$/); if (!mm) continue;
+      const k = mm[1], v = mm[2].trim();
+      if (/^[|>][-+]?$/.test(v)) {
+        const buf = [];
+        while (i + 1 < L.length && (/^\s{2}/.test(L[i + 1]) || L[i + 1] === '')) buf.push(L[++i].replace(/^\s{2}/, ''));
+        while (buf.length && buf[buf.length - 1] === '') buf.pop();
+        fm[k] = buf.join('\n'); continue;
+      }
+      fm[k] = yv(v);
+    }
+  }
+  return {fm, body:body.replace(/^\n+/, '').replace(/\s+$/, '')};
+}
+function toItem(path, text, file) {
+  const {fm, body} = parseMd(text);
+  const dirType = TYPES.find(t => path.startsWith(t.d + '/'));
+  const type = TY[fm.type] ? fm.type : dirType ? dirType.k : 'note';
+  const tags = Array.isArray(fm.tags) ? fm.tags.map(String) : fm.tags ? String(fm.tags).split(',').map(s => s.trim()).filter(Boolean) : [];
+  const base = path.split('/').pop().replace(/\.md$/i, '');
+  return {path, type, body, tags,
+    title:String(fm.title || base.replace(/[-_]+/g, ' ')),
+    value:fm.value == null ? '' : String(fm.value),
+    user:fm.username == null ? '' : String(fm.username),
+    created:String(fm.created || ''), updated:String(fm.updated || new Date(file.lastModified).toISOString()),
+    mtime:file.lastModified};
+}
+
+/* ---------- folder access ---------- */
+async function dirOf(parts, create) { let d = S.root; for (const p of parts) d = await d.getDirectoryHandle(p, {create}); return d; }
+async function fileOf(rel) { const parts = rel.split('/'), name = parts.pop(); const d = await dirOf(parts, false); return (await d.getFileHandle(name)).getFile(); }
+async function readText(rel) { return (await fileOf(rel)).text(); }
+async function writeText(rel, text) {
+  const parts = rel.split('/'), name = parts.pop(); const d = await dirOf(parts, true);
+  const fh = await d.getFileHandle(name, {create:true}); const w = await fh.createWritable();
+  await w.write(text); await w.close();
+}
+async function removeFile(rel) { const parts = rel.split('/'), name = parts.pop(); const d = await dirOf(parts, false); await d.removeEntry(name); }
+async function scan() {
+  const out = [];
+  async function walk(d, pre, depth) {
+    for await (const [name, h] of d.entries()) {
+      if (name.startsWith('.') || name.startsWith('_') || name === 'node_modules') continue;
+      if (h.kind === 'directory') { if (depth < 2) await walk(h, pre + name + '/', depth + 1); continue; }
+      if (!/\.md$/i.test(name)) continue;
+      if (!pre && /^(index|readme)\.md$/i.test(name)) continue;
+      const f = await h.getFile(); out.push([pre + name, await f.text(), f]);
+    }
+  }
+  await walk(S.root, '', 0);
+  return out;
+}
+async function readVault() {
+  try { const j = JSON.parse(await readText('.vault.json')); if (j && j.salt && isEnc(j.check)) return {salt:j.salt, iter:j.iter || ITER, check:j.check}; } catch {}
+  return null;
+}
+async function loadAll(quiet) {
+  if (!S.root || S.scanning) return;
+  S.scanning = true;
+  try {
+    const files = await scan(), m = new Map();
+    for (const [p, txt, f] of files) { try { m.set(p, toItem(p, txt, f)); } catch {} }
+    S.items = m;
+    const v = await readVault();
+    if (S.key && (!v || !S.vault || v.salt !== S.vault.salt)) lockNow('The passphrase file changed. Unlock again.');
+    S.vault = v;
+    for (const p of [...S.plain.keys()]) if (!m.has(p)) S.plain.delete(p);
+    if (S.sel && !m.has(S.sel)) S.sel = null;
+    showNote(S.mode === 'browser' ? 'You are using browser storage — items are kept inside this browser only, not as files. Use Folder → Copy everything to a real folder when you are ready.' : '');
+    render();
+  } catch (x) { if (!quiet) toast(fsErr(x)); else fsErr(x); }
+  finally { S.scanning = false; }
+}
+async function writeIndex() {
+  const by = {};
+  for (const it of S.items.values()) (by[it.type] = by[it.type] || []).push(it);
+  let s = '# Knowledge index\n\nBuilt by Knowledge holder and rewritten on every save. Edit the item files, not this one.\n';
+  for (const t of TYPES) {
+    const a = by[t.k]; if (!a || !a.length) continue;
+    a.sort((x, y) => x.title.localeCompare(y.title));
+    s += `\n## ${t.p}\n\n`;
+    for (const it of a) {
+      const v = t.secret || !it.value ? '' : ' — `' + oneLine(it.value).replace(/`/g, "'") + '`';
+      const tg = it.tags.length ? ' · ' + it.tags.map(x => '#' + x).join(' ') : '';
+      s += `- [${it.title.replace(/[\[\]]/g, '')}](${it.path.split('/').map(encodeURIComponent).join('/')})${v}${tg}\n`;
+    }
+  }
+  try { await writeText('INDEX.md', s); } catch {}
+}
+
+/* handle memory (IndexedDB) */
+function idb() { return new Promise((res, rej) => { const r = indexedDB.open('knowledge-holder', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function kvGet(k) { try { const db = await idb(); return await new Promise((res, rej) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); } catch { return null; } }
+async function kvSet(k, v) { try { const db = await idb(); await new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); } catch {} }
+
+async function connect(h, mode) {
+  if (S.key) lockNow();
+  S.root = h; S.mode = mode; S.name = mode === 'browser' ? 'Browser storage' : h.name;
+  S.items = new Map(); S.sel = null; S.plain.clear();
+  await kvSet('mode', mode); if (mode === 'folder') await kvSet('root', h);
+  $('#gate').hidden = true; $('#app').hidden = false; $('#tips').hidden = false;
+  for (const id of ['#folderBtn', '#lockBtn', '#newBtn', '#q']) $(id).disabled = false;
+  renderLock();
+  await loadAll();
+}
+async function pickFolder() {
+  try { const h = await window.showDirectoryPicker({id:'knowledge-holder', mode:'readwrite'}); await connect(h, 'folder'); return true; }
+  catch (x) { if (x && x.name !== 'AbortError') toast('Could not open that folder: ' + (x.message || x.name)); return false; }
+}
+function needReconnect() {
+  if (S.mode !== 'folder' || !S.root) return;
+  const h = S.root; S.root = null; lockNow();
+  showGate(h);
+}
+function showGate(h) {
+  $('#gate').hidden = false; $('#app').hidden = true; $('#tips').hidden = true;
+  for (const id of ['#folderBtn', '#lockBtn', '#newBtn', '#q']) $(id).disabled = true;
+  $('#status').textContent = 'No folder connected';
+  const note = $('#gNote');
+  if (!fsOK) {
+    $('#gPick').hidden = true; $('#gRe').hidden = true;
+    $('#gH').textContent = 'This browser can’t open folders';
+    $('#gP').textContent = 'Open this file in Microsoft Edge or Google Chrome to save items as files in a folder. You can still try it with browser storage.';
+  } else if (h) {
+    $('#gRe').hidden = false; $('#gPick').textContent = 'Choose another folder'; $('#gPick').classList.remove('pri');
+    $('#gH').textContent = 'Reconnect to your folder';
+    $('#gP').textContent = `The browser needs your OK to open “${h.name}” again. Click Reconnect, then Allow.`;
+    $('#gRe').onclick = async () => {
+      try { if ((await h.requestPermission({mode:'readwrite'})) === 'granted') return connect(h, 'folder'); } catch {}
+      toast('Permission was not given. Choose the folder again.');
+    };
+  }
+  $('#gBrowser').hidden = !opfsOK;
+  note.textContent = !cryptoOK ? 'Note: this browser blocks encryption here, so password items can’t be saved.' : '';
+}
+$('#gPick').addEventListener('click', pickFolder);
+$('#gBrowser').addEventListener('click', async () => {
+  try { await connect(await navigator.storage.getDirectory(), 'browser'); } catch (x) { toast('Browser storage is not available: ' + (x.message || x.name)); }
+});
+
+/* folder dialog */
+$('#folderBtn').addEventListener('click', () => {
+  const n = S.items.size;
+  $('#fInfo').textContent = S.mode === 'browser'
+    ? `Items are in this browser's private storage (${n} item${n === 1 ? '' : 's'}). They are not files you can see. Copy them to a real folder to keep them safe.`
+    : `Connected to the folder “${S.name}” — ${n} item${n === 1 ? '' : 's'}. Changes made in other editors appear when you come back to this tab, or click Reload.`;
+  $('#fCopy').hidden = !(S.mode === 'browser' && fsOK);
+  $('#dFolder').showModal();
+});
+$('#fClose').addEventListener('click', () => $('#dFolder').close());
+$('#fReload').addEventListener('click', async () => { $('#dFolder').close(); await loadAll(); toast('Reloaded'); });
+$('#fSwitch').addEventListener('click', async () => { $('#dFolder').close(); await pickFolder(); });
+$('#fCopy').addEventListener('click', async () => {
+  let dst; try { dst = await window.showDirectoryPicker({id:'knowledge-holder', mode:'readwrite'}); } catch { return; }
+  $('#dFolder').close();
+  async function copyTree(src, to) {
+    for await (const [name, h] of src.entries()) {
+      if (h.kind === 'directory') await copyTree(h, await to.getDirectoryHandle(name, {create:true}));
+      else { const f = await h.getFile(); const w = await (await to.getFileHandle(name, {create:true})).createWritable(); await w.write(await f.text()); await w.close(); }
+    }
+  }
+  try { await copyTree(S.root, dst); await connect(dst, 'folder'); toast('Copied. You are now using the folder.'); }
+  catch (x) { toast(fsErr(x)); }
+});
+window.addEventListener('focus', () => { if (S.root && !document.querySelector('dialog[open]')) loadAll(true); });
+
+/* ---------- encryption ---------- */
+async function derive(pass, salt, iter) {
+  const base = await crypto.subtle.importKey('raw', te.encode(pass), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2', salt:unb64(salt), iterations:iter || ITER, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt', 'decrypt']);
+}
+async function encStr(k, text) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, k, te.encode(text));
+  return `enc:v1:${b64(iv)}:${b64(ct)}`;
+}
+async function decStr(k, s) {
+  const [, , iv, ct] = s.split(':');
+  return td.decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:unb64(iv)}, k, unb64(ct)));
+}
+let passResolve = null, passVerify = null;
+function askPass(mode, verify) {
+  const set = mode === 'set';
+  $('#pH').textContent = set ? 'Set a passphrase' : 'Unlock passwords';
+  $('#pMsg').textContent = set
+    ? 'Passwords are encrypted with this passphrase before they are written to the folder. Nobody can reset it — if you forget it, the saved passwords are gone. Use at least 10 characters.'
+    : 'Enter your passphrase to copy or reveal passwords.';
+  $('#p2L').hidden = !set; $('#p1').value = ''; $('#p2').value = ''; $('#pErr').textContent = '';
+  $('#p1').autocomplete = set ? 'new-password' : 'current-password';
+  $('#pOk').textContent = set ? 'Set passphrase' : 'Unlock';
+  passVerify = verify; $('#dPass').showModal(); $('#p1').focus();
+  return new Promise(r => { passResolve = r; });
+}
+function passDone(v) { if ($('#dPass').open) $('#dPass').close(); const r = passResolve; passResolve = null; if (r) r(v); }
+$('#pForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const p1 = $('#p1').value, set = !$('#p2L').hidden, er = $('#pErr');
+  if (!p1) { er.textContent = 'Enter your passphrase.'; return; }
+  if (set && p1.length < 10) { er.textContent = 'Use at least 10 characters.'; return; }
+  if (set && p1 !== $('#p2').value) { er.textContent = "The two entries don't match."; return; }
+  const ok = $('#pOk'); ok.disabled = true; er.textContent = set ? 'Setting up…' : 'Checking…';
+  let msg = null; try { msg = passVerify ? await passVerify(p1) : null; } catch { msg = 'Something went wrong. Try again.'; }
+  ok.disabled = false;
+  if (msg) { er.textContent = msg; return; }
+  passDone(p1);
+});
+$('#pCancel').addEventListener('click', () => passDone(null));
+$('#dPass').addEventListener('cancel', e => { e.preventDefault(); passDone(null); });
+
+async function ensureKey() {
+  if (S.key) return true;
+  if (!cryptoOK) { toast('Encryption is blocked in this browser, so passwords can’t be used here.'); return false; }
+  S.vault = await readVault();
+  if (!S.vault) {
+    const p = await askPass('set', async pass => {
+      const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+      const k = await derive(pass, salt, ITER), check = await encStr(k, CHECK);
+      try { await writeText('.vault.json', JSON.stringify({app:'knowledge-holder', note:'Passphrase check only. No passwords are stored in this file.', salt, iter:ITER, check}, null, 2) + '\n'); }
+      catch (x) { return fsErr(x); }
+      S.vault = {salt, iter:ITER, check}; S.key = k; return null;
+    });
+    if (p) { S.last = Date.now(); renderLock(); toast('Passphrase set'); }
+    return !!p;
+  }
+  const v = S.vault;
+  const p = await askPass('unlock', async pass => {
+    const k = await derive(pass, v.salt, v.iter);
+    try { if (await decStr(k, v.check) !== CHECK) return 'Wrong passphrase.'; } catch { return 'Wrong passphrase.'; }
+    S.key = k; return null;
+  });
+  if (p) { S.last = Date.now(); renderLock(); render(); }
+  return !!p;
+}
+function lockNow(msg) { S.key = null; S.plain.clear(); S.shown.clear(); renderLock(); if (S.root) render(); if (msg) toast(msg); }
+async function valueOf(path) {
+  const it = S.items.get(path); if (!it) return null;
+  if (!isEnc(it.value)) return it.value;
+  if (!await ensureKey()) return null;
+  let p = S.plain.get(path);
+  if (!p || p.c !== it.value) { let v = null; try { v = await decStr(S.key, it.value); } catch {} p = {c:it.value, v}; S.plain.set(path, p); }
+  if (p.v == null) { toast('This password was saved with a different passphrase and can’t be opened.'); return null; }
+  return p.v;
+}
+function renderLock() {
+  const b = $('#lockBtn');
+  b.innerHTML = S.key ? UNLOCK + 'Lock now' : LOCK + (S.vault ? 'Locked' : 'Lock');
+  b.title = S.key ? 'Passwords are unlocked. Click to lock.' : S.vault ? 'Click to unlock passwords' : 'Passwords get a passphrase the first time you save one';
+}
+$('#lockBtn').addEventListener('click', () => { if (S.key) lockNow('Locked'); else ensureKey(); });
+for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, () => { S.last = Date.now(); }, true);
+setInterval(() => { if (S.key && Date.now() - S.last > LOCK_MS) lockNow('Locked after 15 minutes without activity'); }, 30000);
+
+/* ---------- search ---------- */
+function scoreOf(it, ts) {
+  if (!ts.length) return 1;
+  const t = TY[it.type];
+  const f = [
+    [it.title.toLowerCase(), 10], [it.tags.join(' ').toLowerCase(), 6], [it.user.toLowerCase(), 4],
+    [isEnc(it.value) ? '' : it.value.toLowerCase(), 4], [(t.l + ' ' + t.p).toLowerCase(), 3],
+    [it.body.toLowerCase(), 1.5], [it.path.toLowerCase(), 1]
+  ];
+  let s = 0;
+  for (const q of ts) {
+    let best = 0;
+    for (const [txt, w] of f) {
+      const i = txt.indexOf(q); if (i < 0) continue;
+      const b = w + (i === 0 || /[^a-z0-9]/.test(txt[i - 1]) ? w / 2 : 0);
+      if (b > best) best = b;
+    }
+    if (!best) return 0;
+    s += best;
+  }
+  return s;
+}
+function results() {
+  const ts = toks(S.q), out = [];
+  for (const it of S.items.values()) {
+    if (S.filter !== 'all' && it.type !== S.filter) continue;
+    const sc = scoreOf(it, ts); if (sc > 0) out.push({it, sc});
+  }
+  out.sort((a, b) => (ts.length ? b.sc - a.sc : 0) || (ts.length ? 0 : String(b.it.updated).localeCompare(String(a.it.updated))) || a.it.title.localeCompare(b.it.title));
+  return out;
+}
+
+/* ---------- render ---------- */
+function renderChips() {
+  const c = {all:S.items.size};
+  for (const it of S.items.values()) c[it.type] = (c[it.type] || 0) + 1;
+  $('#chips').innerHTML = [{k:'all', p:'All'}, ...TYPES].map(t =>
+    `<button type="button" data-f="${t.k}" aria-pressed="${S.filter === t.k}">${t.p} <span class="n">${c[t.k] || 0}</span></button>`).join('');
+}
+function row(it, ts) {
+  const t = TY[it.type], secret = isEnc(it.value) || t.secret;
+  const v = !it.value ? (it.body ? oneLine(it.body.replace(/^#+\s*/gm, '').replace(/[*`]/g, '').replace(/\n+/g, ' · ')) : '') : secret ? '••••••••' + (it.user ? '  ' + it.user : '') : oneLine(it.value);
+  return `<div class="row${it.path === S.sel ? ' on' : ''}" data-path="${esc(it.path)}" role="option" aria-selected="${it.path === S.sel}">
+<button type="button" class="rmain" data-act="sel"><span class="rt"><i style="background:${t.c}"></i><span>${hl(it.title, ts)}</span></span>${v ? `<span class="rv">${secret ? esc(v) : hl(v, ts)}</span>` : ''}${it.tags.length ? `<span class="rg">${it.tags.map(x => '#' + hl(x, ts)).join(' ')}</span>` : ''}</button>
+${it.value ? `<button type="button" class="rc" data-act="copy" aria-label="Copy value of ${esc(it.title)}">Copy</button>` : ''}
+</div>`;
+}
+function renderList() {
+  const L = $('#list'), ts = toks(S.q), r = results(); S.view = r;
+  if (!S.items.size) {
+    L.innerHTML = `<div class="empty"><h2>Your folder is empty</h2><p>Add links, file paths, commands, how-tos, people and passwords. Each one gets a short write-up so you can find it and use it later.</p><div class="eb"><button type="button" class="pri" data-act="new">Add your first item</button><button type="button" data-act="examples">Add 5 examples</button></div><p class="meta" style="margin:14px 0 0">Examples are tagged #example so you can find and delete them.</p></div>`;
+    return;
+  }
+  if (!r.length) {
+    L.innerHTML = `<div class="empty"><h2>No match${S.q ? ` for “${esc(S.q)}”` : ''}</h2><p>Try fewer words, a tag, or another type.</p><div class="eb">${S.q ? `<button type="button" class="pri" data-act="new">Add “${esc(S.q)}”</button>` : ''}${S.filter !== 'all' ? '<button type="button" data-act="all">Show all types</button>' : ''}</div></div>`;
+    return;
+  }
+  if (!S.sel || !r.some(x => x.it.path === S.sel)) S.sel = r[0].it.path;
+  const ae = document.activeElement, inL = ae && L.contains(ae);
+  const fp = inL ? ae.closest('.row')?.dataset.path : null, fa = inL ? ae.dataset.act : null;
+  L.innerHTML = r.slice(0, LIMIT).map(x => row(x.it, ts)).join('') + (r.length > LIMIT ? `<p class="more">Showing ${LIMIT} of ${r.length}. Type more words to narrow it down.</p>` : '');
+  if (fp && fa) for (const el of L.querySelectorAll('.row')) if (el.dataset.path === fp) { el.querySelector(`[data-act="${fa}"]`)?.focus(); break; }
+}
+function renderDetail() {
+  const D = $('#detail'), it = S.items.get(S.sel);
+  if (!it) { D.innerHTML = '<p class="dempty">Select an item to see the full write-up.</p>'; return; }
+  const t = TY[it.type], enc = isEnc(it.value), secret = enc || t.secret;
+  const p = S.plain.get(it.path), plain = enc ? (S.key && p && p.c === it.value ? p.v : null) : it.value;
+  const shown = !secret || (S.shown.has(it.path) && plain != null);
+  let val = '';
+  if (it.value) {
+    const url = !secret && /^https?:\/\/\S+$/i.test(it.value.trim()) ? it.value.trim() : '';
+    const body = shown ? (it.value.includes('\n') || t.multi ? `<pre>${esc(plain)}</pre>` : `<code>${esc(plain)}</code>`) : '<code class="dim">••••••••••••</code>';
+    val = `<div class="dv"><div class="dvl">${esc(t.val)}${enc ? ' · encrypted' : ''}</div>${body}<div class="dvb"><button type="button" class="pri" data-act="copy">Copy</button>${url ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open</a>` : ''}${secret ? `<button type="button" class="peek" data-act="peek" aria-label="${shown ? 'Hide' : 'Reveal'}" title="${shown ? 'Hide' : 'Reveal'}">${KEY}</button>` : ''}</div></div>`;
+  }
+  D.innerHTML = `<div class="dtop"><span class="ty"><i style="background:${t.c}"></i>${t.l}</span><span class="path mono">${esc(it.path)}</span></div>
+<h2 class="title">${esc(it.title)}</h2>
+${val}
+${it.user ? `<div class="usr"><span>Username</span><code>${esc(it.user)}</code><button type="button" data-act="copyuser">Copy</button></div>` : ''}
+${it.tags.length ? `<div class="tags">${it.tags.map(x => `<button type="button" class="tag" data-tag="${esc(x)}">#${esc(x)}</button>`).join('')}</div>` : ''}
+<div class="body">${it.body.trim() ? md(it.body) : '<p class="meta" style="margin-top:10px">No write-up yet. Click Edit and use the template to add one.</p>'}</div>
+<div class="dfoot"><span class="meta">Updated ${esc(fmt(it.updated))}${it.created ? ' · created ' + esc(fmt(it.created)) : ''}</span><span class="eb"><button type="button" data-act="edit">Edit</button><button type="button" data-act="dup">Duplicate</button><button type="button" class="danger" data-act="del">Delete</button></span></div>`;
+}
+function renderStatus() {
+  if (!S.root) return;
+  const n = S.items.size; let pw = 0; for (const it of S.items.values()) if (it.type === 'password') pw++;
+  $('#status').textContent = `${S.mode === 'browser' ? 'Browser storage' : 'Folder: ' + S.name} · ${n} item${n === 1 ? '' : 's'}${pw ? ` · ${pw} password${pw === 1 ? '' : 's'}` : ''}`;
+}
+function render() { renderChips(); renderStatus(); renderList(); renderDetail(); }
+
+/* ---------- actions ---------- */
+function select(path, scroll) {
+  S.sel = path; render();
+  if (scroll && window.matchMedia('(max-width:900px)').matches) $('#detail').scrollIntoView({block:'start'});
+}
+async function onAct(act, path, el) {
+  if (act === 'new') return openForm(null, {title:S.q});
+  if (act === 'examples') return addExamples();
+  if (act === 'all') { S.filter = 'all'; return render(); }
+  const it = S.items.get(path); if (!it) return;
+  if (act === 'sel') return select(path, true);
+  if (act === 'copy') { const v = await valueOf(path); if (v != null) copyText(v, `“${it.title}”`); return; }
+  if (act === 'copyuser') return copyText(it.user, 'username');
+  if (act === 'peek') {
+    if (S.shown.has(path)) { S.shown.delete(path); return render(); }
+    if (await valueOf(path) == null) return;
+    S.shown.add(path); render(); $('#detail [data-act="peek"]')?.focus();
+    setTimeout(() => { if (S.shown.delete(path)) render(); }, 20000);
+    return;
+  }
+  if (act === 'edit') return openForm(path);
+  if (act === 'dup') return openForm(path, {dup:true});
+  if (act === 'del') return del(path);
+}
+$('#list').addEventListener('click', e => {
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  onAct(a.dataset.act, a.closest('.row')?.dataset.path, a);
+});
+$('#detail').addEventListener('click', e => {
+  if (e.target.closest('a')) return;
+  const cc = e.target.closest('[data-copycode]');
+  if (cc) return copyText(cc.parentElement.querySelector('code').textContent, 'code');
+  const tg = e.target.closest('[data-tag]');
+  if (tg) { $('#q').value = tg.dataset.tag; S.q = tg.dataset.tag; S.sel = null; return render(); }
+  const a = e.target.closest('[data-act]'); if (a) onAct(a.dataset.act, S.sel, a);
+});
+$('#chips').addEventListener('click', e => {
+  const b = e.target.closest('[data-f]'); if (!b) return;
+  S.filter = b.dataset.f; S.sel = null; render();
+  $(`#chips [data-f="${S.filter}"]`)?.focus();
+});
+const q = $('#q');
+q.addEventListener('input', () => { S.q = q.value.trim(); S.sel = null; render(); });
+q.addEventListener('keydown', async e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault(); const r = S.view; if (!r.length) return;
+    let i = r.findIndex(x => x.it.path === S.sel);
+    i = e.key === 'ArrowDown' ? Math.min(Math.min(r.length, LIMIT) - 1, i + 1) : Math.max(0, i - 1);
+    S.sel = r[i].it.path; render();
+    for (const el of document.querySelectorAll('#list .row')) if (el.dataset.path === S.sel) { el.scrollIntoView({block:'nearest'}); break; }
+  } else if (e.key === 'Enter') {
+    e.preventDefault(); const it = S.items.get(S.sel); if (!it) return;
+    if (!it.value) { toast('This item has no value to copy — read the write-up'); return; }
+    const v = await valueOf(it.path); if (v != null) copyText(v, `“${it.title}”`);
+  } else if (e.key === 'Escape') { q.value = ''; S.q = ''; S.sel = null; render(); }
+});
+document.addEventListener('keydown', e => {
+  if (document.querySelector('dialog[open]') || !S.root) return;
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName);
+  if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey)) { e.preventDefault(); q.focus(); q.select(); }
+});
+async function del(path) {
+  const it = S.items.get(path); if (!it) return;
+  const trash = '_trash/' + path.replace(/\//g, '__');
+  let raw;
+  try { raw = await readText(path); await writeText(trash, raw); await removeFile(path); }
+  catch (x) { return toast(fsErr(x)); }
+  S.items.delete(path); S.plain.delete(path); S.sel = null; render(); writeIndex();
+  toast(`Moved “${it.title}” to the _trash folder`, 'Undo', async () => {
+    try { await writeText(path, raw); await removeFile(trash).catch(() => {}); S.sel = path; await loadAll(); writeIndex(); }
+    catch (x) { toast(fsErr(x)); }
+  });
+}
+
+/* ---------- editor ---------- */
+function renderTypes(sel) {
+  $('#eTypes').innerHTML = TYPES.map(t => `<label class="tp"><input type="radio" name="etype" value="${t.k}"${t.k === sel ? ' checked' : ''}><span><i style="background:${t.c}"></i>${t.l}</span></label>`).join('');
+}
+const curType = () => document.querySelector('input[name=etype]:checked')?.value || 'note';
+const getVal = () => S.formMulti ? $('#eValT').value : $('#eValI').value;
+function syncForm() {
+  const t = TY[curType()], vi = $('#eValI'), vt = $('#eValT');
+  const multi = !!t.multi;
+  if (multi !== S.formMulti) { if (multi) vt.value = vi.value; else vi.value = vt.value; S.formMulti = multi; }
+  vt.hidden = !multi; vi.hidden = multi;
+  vi.type = t.secret && !S.formShow ? 'password' : 'text';
+  vi.autocomplete = t.secret ? 'new-password' : 'off';
+  vi.placeholder = t.ph; vt.placeholder = t.ph;
+  $('#eValLab').textContent = t.val + (t.req ? '' : ' (optional)');
+  $('#eShow').hidden = $('#eGen').hidden = !t.secret;
+  $('#eShow').textContent = S.formShow ? 'Hide' : 'Show';
+  $('#eUserL').hidden = !t.secret; $('#eLockNote').hidden = !t.secret;
+}
+function guess(v) {
+  v = v.trim(); if (!v) return null;
+  if (/^https?:\/\/\S+$/i.test(v)) return 'link';
+  if (/^([a-z]:\\|\\\\|~\/)/i.test(v) || /^[^\s]+\.(docx?|xlsx?|pptx?|pdf|txt|csv|json|ya?ml|xml|zip|sql|java|ts|js|md|log|properties|png|jpe?g|svg|html?|sh|bat|ps1|jar|war|env|conf|ini|ppk|pem)$/i.test(v)) return 'file';
+  return null;
+}
+async function openForm(path, o = {}) {
+  if (!S.root) return;
+  const it = path ? S.items.get(path) : null;
+  let val = it ? it.value : '';
+  if (it && isEnc(it.value)) { const v = await valueOf(path); if (v == null) return; val = v; }
+  const type = it ? it.type : S.filter !== 'all' ? S.filter : 'link';
+  S.editing = it && !o.dup ? path : null; S.typeTouched = !!it; S.bodyTouched = !!it; S.formShow = false; S.force = false;
+  $('#eH').textContent = S.editing ? 'Edit item' : o.dup ? 'Duplicate item' : 'New item';
+  $('#eTitle').value = it ? (o.dup ? it.title + ' (copy)' : it.title) : (o.title || '');
+  renderTypes(type);
+  S.formMulti = !!TY[type].multi;
+  $('#eValI').value = S.formMulti ? '' : val; $('#eValT').value = S.formMulti ? val : '';
+  $('#eUser').value = it ? it.user : ''; $('#eTags').value = it ? it.tags.join(', ') : '';
+  $('#eBody').value = it ? it.body : TPL[type];
+  $('#eErr').textContent = '';
+  syncForm();
+  $('#dEdit').showModal();
+  (o.title && !it ? (S.formMulti ? $('#eValT') : $('#eValI')) : $('#eTitle')).focus();
+}
+$('#newBtn').addEventListener('click', () => openForm(null));
+$('#eTypes').addEventListener('change', () => {
+  S.typeTouched = true;
+  if (!S.bodyTouched) $('#eBody').value = TPL[curType()];
+  syncForm();
+});
+$('#eBody').addEventListener('input', () => { S.bodyTouched = true; });
+$('#eTpl').addEventListener('click', () => {
+  const b = $('#eBody'), t = TPL[curType()]; if (!t) return;
+  b.value = b.value.trim() ? b.value.replace(/\s+$/, '') + '\n\n' + t : t;
+  S.bodyTouched = true; b.focus();
+});
+$('#eValI').addEventListener('input', () => {
+  if (S.typeTouched || S.editing) return;
+  const g = guess($('#eValI').value); if (!g) return;
+  const r = document.querySelector(`input[name=etype][value="${g}"]`);
+  if (r && !r.checked) { r.checked = true; if (!S.bodyTouched) $('#eBody').value = TPL[g]; syncForm(); }
+});
+$('#eShow').addEventListener('click', () => { S.formShow = !S.formShow; syncForm(); });
+$('#eGen').addEventListener('click', () => {
+  const cs = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*-_=+?';
+  const a = crypto.getRandomValues(new Uint32Array(20));
+  $('#eValI').value = Array.from(a, x => cs[x % cs.length]).join('');
+  S.formShow = true; syncForm();
+});
+$('#eCancel').addEventListener('click', () => $('#dEdit').close());
+$('#dEdit').addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); $('#eForm').requestSubmit(); }
+});
+async function freePath(dir, base, except) {
+  for (let n = 1; n < 500; n++) {
+    const p = `${dir}/${base}${n > 1 ? '-' + n : ''}.md`;
+    if (p === except) return p;
+    if (S.items.has(p)) continue;
+    if (await fileOf(p).then(() => true, () => false)) continue;
+    return p;
+  }
+  throw new Error('no free file name');
+}
+$('#eForm').addEventListener('submit', async e => {
+  e.preventDefault(); if (S.busy) return;
+  const er = m => { $('#eErr').textContent = m; };
+  const type = curType(), t = TY[type], title = $('#eTitle').value.trim();
+  let value = getVal(); value = t.multi ? value.replace(/\s+$/, '').replace(/^\n+/, '') : value.trim();
+  if (!title) return er('Give it a title so you can find it.');
+  if (t.req && !value) return er(`Add the ${t.val.toLowerCase()} — or pick another type.`);
+  const tags = [...new Set($('#eTags').value.split(',').map(s => s.trim().replace(/^#/, '')).filter(Boolean))].slice(0, 20);
+  const prev = S.editing ? S.items.get(S.editing) : null;
+  S.busy = true; $('#eSave').disabled = true; er('');
+  try {
+    if (prev && !S.force) {
+      const f = await fileOf(prev.path).catch(() => null);
+      if (f && prev.mtime && f.lastModified !== prev.mtime) { S.force = true; return er('This file was changed outside the app after you opened it. Click Save again to overwrite it, or Cancel to keep the other version.'); }
+    }
+    const plainVal = value;
+    if (t.secret && value) {
+      if (!await ensureKey()) return er('Not saved — passwords need your passphrase so they can be encrypted.');
+      value = await encStr(S.key, value);
+    }
+    const now = new Date().toISOString();
+    const it = {title, type, value, user:t.secret ? $('#eUser').value.trim() : '', tags, body:$('#eBody').value.replace(/\s+$/, ''),
+      created:(prev && prev.created) || now, updated:now};
+    if (TPL[type] && it.body.replace(/\s+/g, '') === TPL[type].replace(/\s+/g, '')) it.body = '';
+    let path = prev ? prev.path : null;
+    if (!prev || prev.type !== type || prev.title !== title) path = await freePath(t.d, slug(title), prev ? prev.path : null);
+    await writeText(path, toMd(it));
+    if (prev && prev.path !== path) await removeFile(prev.path).catch(() => {});
+    const f = await fileOf(path).catch(() => null);
+    it.path = path; it.mtime = f ? f.lastModified : Date.now();
+    if (prev) { S.items.delete(prev.path); S.plain.delete(prev.path); }
+    S.items.set(path, it);
+    if (t.secret && value) S.plain.set(path, {c:value, v:plainVal});
+    S.sel = path; $('#dEdit').close(); render(); writeIndex();
+    toast(prev ? 'Saved changes' : 'Saved');
+  } catch (x) { er(fsErr(x)); }
+  finally { S.busy = false; $('#eSave').disabled = false; }
+});
+
+/* ---------- examples ---------- */
+async function addExamples() {
+  const now = new Date().toISOString();
+  const ex = [
+    {title:'Publishing team wiki (example)', type:'link', value:'https://example.atlassian.net/wiki/spaces/PUB', tags:['wiki', 'docs', 'example'],
+     body:"## What it is\n\nThe team's Confluence space: architecture pages, ADRs and the onboarding checklist.\n\n## When to use it\n\n- Before changing a service, check the ADR list.\n- New joiners start with the onboarding page.\n\n## Access needed\n\nThe team's Confluence group. Ask the team lead if a page says you don't have access."},
+    {title:'Which process is using port 8080 (example)', type:'command', value:'netstat -ano | findstr :8080', tags:['windows', 'ports', 'example'],
+     body:'## What it does\n\nLists connections on port 8080. The last column is the PID of the process using it.\n\n## When to run it\n\nWhen Spring Boot stops with **Port 8080 was already in use**.\n\n## Example output / notes\n\n```\nTCP    0.0.0.0:8080    0.0.0.0:0    LISTENING    12345\n```\n\nNext step: see the how-to **Free a port that blocks Spring Boot startup**.'},
+    {title:'Free a port that blocks Spring Boot startup (example)', type:'howto', value:'', tags:['spring-boot', 'local-dev', 'example'],
+     body:'## Goal\n\nStart the app locally when it fails with **Port 8080 was already in use**.\n\n## Before you start\n\n- Open Command Prompt (no admin rights needed for your own processes).\n\n## Steps\n\n1. Find the process: `netstat -ano | findstr :8080` — the last number is the PID.\n2. Check what it is: `tasklist /FI "PID eq 12345"`\n3. If it is an old Java process of yours, stop it: `taskkill /PID 12345 /F`\n4. Start the app again.\n\n## Check it worked\n\nThe log shows **Tomcat started on port 8080**.\n\n## If it fails\n\nSomething else needs that port. Run your app on another one:\n\n```\nmvn spring-boot:run -Dspring-boot.run.arguments=--server.port=8081\n```'},
+    {title:'Platform on-call (example)', type:'person', value:'platform-oncall@example.com', tags:['aws', 'access', 'example'],
+     body:'## Role\n\nOn-call engineer for the shared AWS platform.\n\n## Team\n\nCloud platform\n\n## Owns / approves\n\n- IAM role requests\n- VPC and network changes\n\n## Ask them about\n\n- Access to the Publishing AWS account\n- Deployments that fail because of infrastructure'},
+    {title:'Release notes template (example)', type:'file', value:'\\\\fileshare\\publishing\\templates\\release-notes.docx', tags:['template', 'release', 'example'],
+     body:"## What's in it\n\nThe standard release notes layout: summary, changes, known issues, rollback.\n\n## Who updates it\n\nThe release owner for each sprint.\n\n## Notes\n\nCopy it before editing. Put the version number in the file name."}
+  ];
+  try {
+    for (const x of ex) {
+      const it = {user:'', created:now, updated:now, ...x};
+      const path = await freePath(TY[x.type].d, slug(x.title));
+      await writeText(path, toMd(it));
+    }
+    await loadAll(); await writeIndex(); toast('Added 5 examples');
+  } catch (x) { toast(fsErr(x)); }
+}
+
+/* ---------- start ---------- */
+(async () => {
+  renderLock();
+  const mode = await kvGet('mode');
+  if (mode === 'browser' && opfsOK) { try { return await connect(await navigator.storage.getDirectory(), 'browser'); } catch {} }
+  const h = fsOK ? await kvGet('root') : null;
+  if (h && typeof h.queryPermission === 'function') {
+    try { if ((await h.queryPermission({mode:'readwrite'})) === 'granted') return await connect(h, 'folder'); } catch {}
+    return showGate(h);
+  }
+  showGate(null);
+})();
+}
+</script>
+</body>
+</html>

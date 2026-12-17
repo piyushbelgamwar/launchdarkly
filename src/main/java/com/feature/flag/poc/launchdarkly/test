@@ -1,80 +1,16 @@
-You are a senior application security engineer doing a software composition analysis (SCA) of a Java AWS Lambda project built with Maven.
-
-Goal: find every vulnerable JAR that ends up in the deployed Lambda package, rate how much each one actually matters for THIS function, and give me the smallest safe set of pom.xml changes to fix them.
-
-## Context
-- Repo root: [path]
-- Modules to audit: [all / module names]
-- Lambda Java runtime: [java17 / java21]
-- Packaging: [maven-shade-plugin fat jar / zip with lib/ / container image]
-- Lambda layers: [none / list them and their poms]. Dependencies in layers are not in this pom; scan them too.
-- Triggers and exposure: [API Gateway / SQS / S3 / MSK-Kafka / EventBridge ...]. This tells you what untrusted input reaches the code.
-- Framework: [plain RequestHandler / Spring Cloud Function / Micronaut / Quarkus]
-- Constraints: [internal Nexus/Artifactory only / no internet / approved versions list]
-
-## Step 1: Build the real dependency picture
-Run from the repo root:
-1. mvn -B help:effective-pom -Doutput=target/effective-pom.xml
-   (shows which parent POMs and BOMs actually control versions)
-2. mvn -B dependency:tree -Dverbose -DoutputFile=target/dep-tree.txt -DappendOutput=true
-3. mvn -B dependency:list -DincludeScope=runtime -DoutputFile=target/runtime-deps.txt
-4. mvn -B package -DskipTests, then list what is really inside the deployable artifact (unzip -l on the shaded jar or zip). Shaded or relocated classes do not appear in the tree; call them out.
-
-For every dependency record: direct or transitive (show the path that pulls it in), scope (compile / runtime / provided / test), and whether it is inside the deployed artifact.
-Report test-scope and build-plugin dependencies separately. Never count them as production risk.
-
-## Step 2: Scan with at least two sources
-- OWASP Dependency-Check:
-  mvn org.owasp:dependency-check-maven:check -Dformat=ALL -DnvdApiKey=$NVD_API_KEY
-  If the NVD data update fails, say so clearly. Do NOT report "no vulnerabilities" from an empty database.
-- OSV: generate a CycloneDX SBOM
-  (mvn org.cyclonedx:cyclonedx-maven-plugin:makeAggregateBom)
-  and scan it with osv-scanner. If osv-scanner is not available, use Trivy or Grype.
-- Scan the built jar itself with Grype or Trivy to catch shaded copies.
-- If a tool is missing and cannot be installed, tell me which one and continue with the rest.
-
-Also flag end-of-life or unmaintained libraries even when they have no CVE:
-- AWS SDK for Java v1 (com.amazonaws:*) is out of support; flag every module still using it and what pulls it in.
-- Any library with no release in 3+ years, or a major line that is no longer patched.
-
-## Step 3: Triage (the most important part)
-For each finding give:
-- CVE or GHSA id, with a link to the advisory (NVD, GitHub Advisory Database, or OSV).
-  Never invent a CVE id or a fixed version. If you cannot verify it, mark it "unverified".
-- CVSS base score and severity, stating which CVSS version (3.1 or 4.0).
-- EPSS score and whether it is in the CISA KEV catalog, if you can look it up.
-- Fixed-in version(s).
-- Exploitability in THIS Lambda: Reachable / Not reachable / Unknown, with a one-line reason and the class or file that uses the library. Think about:
-  - Does untrusted input from the trigger actually reach this library?
-  - Is the vulnerable feature enabled? (e.g. Jackson polymorphic default typing, SnakeYAML loading untrusted YAML, XML parsers with external entities on)
-  - Server-side bugs (e.g. in an embedded HTTP server) usually do not apply when the Lambda only uses the library as a client, as with Netty inside the AWS SDK.
-  - Lambda's short-lived, mostly read-only environment (only /tmp writable).
-- Priority:
-  - P1 fix now: in KEV, or Critical/High AND reachable
-  - P2 this sprint: High not reachable, or Medium reachable
-  - P3 backlog: the rest
-  - Accept: only with a written justification
-  Do not downgrade anything without stating why.
-
-## Step 4: Fix plan
-- Prefer the smallest change at the highest level: bump the parent or BOM first (spring-boot-dependencies, AWS SDK BOM, Jackson BOM, Netty BOM) before pinning single transitives.
-- If a transitive must be pinned, do it in <dependencyManagement> with a comment naming the CVE. Do not add it as a new direct dependency.
-- Use <exclusions> only when the library is not needed at runtime, and prove that.
-- Flag every major-version jump. List the likely breaking changes from the release notes and which of our classes are affected.
-- Note the Lambda impact: change in package size (cold start) and compatibility with the Lambda Java runtime version.
-- Show the exact pom.xml diff. Do NOT apply changes until I approve.
-
-## Step 5: Verify (after I approve)
-Apply the changes, run mvn -B clean verify, rerun dependency:tree and both scans, and show before/after counts by severity.
-Check for version conflicts (maven-enforcer dependencyConvergence if configured) and report the new artifact size.
-
-## Output format
-1. Summary: total dependencies (direct / transitive), vulnerable JARs by severity, number of P1s, and a one-paragraph verdict.
-2. Findings table:
-   | groupId:artifactId:version | Direct or pulled in via | Scope | CVE/GHSA | CVSS (version) | Severity | EPSS / KEV | Fixed in | Reachable? (why) | Priority | Action |
-3. End-of-life / unmaintained libraries table.
-4. Fix plan: one row per pom change, listing every CVE that change closes.
-5. pom.xml diff.
-6. Risks, open questions, and anything you could not verify.
-
-Be precise. If you are not sure, say "not sure". No guessing.
+Done: secrets, pom.xml dependencies, code scan (including SQL injection), sensitive data in logs.
+Still to do: infrastructure (CloudFormation, Terraform) and container images.
+Industry example for severity (CVSS score): Critical 9.0 to 10, High 7.0 to 8.9, Medium 4.0 to 6.9, Low 0.1 to 3.9.
+Our standard
+1.  Do we follow OWASP Top 10 and CWE Top 25 as our standard?
+2.  Does FCA have its own security standard we must follow first?
+3.  Do we use the CVSS score to rate Critical, High, Medium and Low?
+4.  Who decides the final rating when the tool, Claude and the team disagree?
+What to scan next
+5.  Which tools for the infrastructure and container image scans (for example Checkov, Trivy)?
+6.  Do we need DAST (testing the running app from outside), or does another FCA team do it?
+7.  Do all scans run in Jenkins on every pull request?
+Fixes and ownership
+8.  Which ratings fail the build?
+9.  How fast do we fix each rating (for example Critical in 15 days, High in 30)?
+10.  Who owns each finding, and where do we track it?

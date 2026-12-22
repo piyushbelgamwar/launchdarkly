@@ -1,34 +1,9 @@
-Hi team,
+We are moving our SysToken OAuth calls from grant_type=password to grant_type=client_credentials. Client ID and client secret stay the same. Username and password must no longer be sent.
 
-I have built a Postman collection that turns our manual post announcement and get feedback testing into a single click. I would like you to try it and share any feedback.
+Search this codebase (all modules/subfolders) and find EVERY place that gets a token from the SysToken API. Check:
+- Java/JS/Python code that builds the token request (grant_type, username, password, client_id, client_secret, refresh_token)
+- Shared helpers, token clients, Feign/RestTemplate/WebClient/HttpClient calls to the token URL
+- Config: application*.yml/.properties, .env, Lambda env vars, CloudFormation/Terraform, SSM/Secrets Manager keys for the token username/password
+- Tests and mocks that stub the token call
 
-What changes
-
-Today, testing one announcement takes about 8 manual steps:
-1. Call the token service.
-2. Copy the bearer token.
-3. Paste it into the Authorization header.
-4. Set a unique announcement request value.
-5. Edit the XML file for the right PIP type.
-6. Zip the file.
-7. Upload it as the announcement attachment.
-8. Click Send, then copy the unique key and token again for get feedback.
-
-With the new scripts, you just open post announcement and click Send. The script gets the token, builds a unique announcement request, prepares and zips the XML for the selected PIP type, and attaches it. The unique key is passed to get feedback automatically, so you can check the result straight away. All three requests are connected.
-
-What it covers
-
-• Environments: Dev, SIT and PPT
-• PIP types: BWI, EQS, GNW, MFN, RNS and PRN
-• Authentication for every environment and PIP type is already configured
-
-A test that used to take 2 to 3 minutes now takes about 2 seconds.
-
-How to get started
-
-[Add the link or attach the collection here]
-
-Please try it in your normal testing. If anything breaks, a case is missing, or you see a way to make it better, reply to this email or message me directly.
-
-Thanks,
-Piyush
+Do not change any code yet. Give me a table with: module, file:line, what it does (builds request / reads config / refreshes token / test), and what must change. Then tell me if there is one common method I could change instead of many places, and flag any code that depends on a refresh_token, since client_credentials usually returns none.

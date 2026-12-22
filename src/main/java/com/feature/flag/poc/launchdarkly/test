@@ -7,3 +7,37 @@ Search this codebase (all modules/subfolders) and find EVERY place that gets a t
 - Tests and mocks that stub the token call
 
 Do not change any code yet. Give me a table with: module, file:line, what it does (builds request / reads config / refreshes token / test), and what must change. Then tell me if there is one common method I could change instead of many places, and flag any code that depends on a refresh_token, since client_credentials usually returns none.
+
+
+CREATE TABLE job_config (
+  job_name                  VARCHAR(100) PRIMARY KEY,
+  description               VARCHAR(255),
+  expected_interval_minutes INT NOT NULL,   -- for missed-run alerts only
+  max_window_minutes        INT NOT NULL,   -- cap on catch-up size
+  max_retries               INT NOT NULL DEFAULT 3,
+  is_active                 BOOLEAN NOT NULL DEFAULT TRUE,
+  owner_team                VARCHAR(100),
+  created_at                DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE job_run (
+  run_id            BIGINT AUTO_INCREMENT PRIMARY KEY,
+  job_name          VARCHAR(100) NOT NULL,
+  window_start      DATETIME NOT NULL,
+  window_end        DATETIME NOT NULL,
+  status            ENUM('RUNNING','SUCCESS','FAILED','PARTIAL') NOT NULL,
+  records_fetched   INT DEFAULT 0,
+  records_inserted  INT DEFAULT 0,
+  records_failed    INT DEFAULT 0,
+  attempt_no        INT NOT NULL DEFAULT 1,
+  started_at        DATETIME NOT NULL,
+  finished_at       DATETIME,
+  duration_ms       BIGINT,
+  error_code        VARCHAR(50),
+  error_message     VARCHAR(1000),
+  lambda_request_id VARCHAR(100),
+  triggered_by      ENUM('SCHEDULER','MANUAL') NOT NULL DEFAULT 'SCHEDULER',
+  CONSTRAINT fk_job FOREIGN KEY (job_name) REFERENCES job_config(job_name),
+  CONSTRAINT uq_job_window UNIQUE (job_name, window_start),
+  INDEX idx_job_status (job_name, status, window_end)
+);

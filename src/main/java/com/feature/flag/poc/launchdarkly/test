@@ -1,16 +1,34 @@
-Done: secrets, pom.xml dependencies, code scan (including SQL injection), sensitive data in logs.
-Still to do: infrastructure (CloudFormation, Terraform) and container images.
-Industry example for severity (CVSS score): Critical 9.0 to 10, High 7.0 to 8.9, Medium 4.0 to 6.9, Low 0.1 to 3.9.
-Our standard
-1.  Do we follow OWASP Top 10 and CWE Top 25 as our standard?
-2.  Does FCA have its own security standard we must follow first?
-3.  Do we use the CVSS score to rate Critical, High, Medium and Low?
-4.  Who decides the final rating when the tool, Claude and the team disagree?
-What to scan next
-5.  Which tools for the infrastructure and container image scans (for example Checkov, Trivy)?
-6.  Do we need DAST (testing the running app from outside), or does another FCA team do it?
-7.  Do all scans run in Jenkins on every pull request?
-Fixes and ownership
-8.  Which ratings fail the build?
-9.  How fast do we fix each rating (for example Critical in 15 days, High in 30)?
-10.  Who owns each finding, and where do we track it?
+Hi team,
+
+I have built a Postman collection that turns our manual post announcement and get feedback testing into a single click. I would like you to try it and share any feedback.
+
+What changes
+
+Today, testing one announcement takes about 8 manual steps:
+1. Call the token service.
+2. Copy the bearer token.
+3. Paste it into the Authorization header.
+4. Set a unique announcement request value.
+5. Edit the XML file for the right PIP type.
+6. Zip the file.
+7. Upload it as the announcement attachment.
+8. Click Send, then copy the unique key and token again for get feedback.
+
+With the new scripts, you just open post announcement and click Send. The script gets the token, builds a unique announcement request, prepares and zips the XML for the selected PIP type, and attaches it. The unique key is passed to get feedback automatically, so you can check the result straight away. All three requests are connected.
+
+What it covers
+
+• Environments: Dev, SIT and PPT
+• PIP types: BWI, EQS, GNW, MFN, RNS and PRN
+• Authentication for every environment and PIP type is already configured
+
+A test that used to take 2 to 3 minutes now takes about 2 seconds.
+
+How to get started
+
+[Add the link or attach the collection here]
+
+Please try it in your normal testing. If anything breaks, a case is missing, or you see a way to make it better, reply to this email or message me directly.
+
+Thanks,
+Piyush

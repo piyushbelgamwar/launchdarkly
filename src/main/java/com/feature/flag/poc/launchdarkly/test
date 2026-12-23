@@ -1,1 +1,77 @@
- https://app.mural.co/t/fca1411/m/fca1411/1794484135164/6f9fe8046caee01bb838bc47d63ec2e336945c41
+# GOAL
+Trace the POST announcement service from start to end across all my modules, map every
+SQL and table it uses, and draw the full data flow as a diagram.
+I am a Java tech lead, new to this code. Use short sentences and simple English.
+
+# MY INPUT
+- Modules folder: [path]
+- DB: MySQL, dev, schema [name]. I run the SQL myself. You do not connect.
+- DB structure CSV files: [./db-explorer/raw/ or "not ready yet"]
+- Postman collection export, secrets removed: [path or "none"]
+
+# RULES
+1. Do not change any module. Write only in ./announcement-flow/.
+2. No false data. Every step, table, column and link needs proof: file:line or CSV row.
+3. Label each item:
+   - CONFIRMED: seen in code or in the CSV
+   - INFERRED: likely, with the reason
+   - UNKNOWN: no proof. Add it to the questions list. Never fill a gap by guessing.
+4. Never print passwords, tokens, host names, account IDs or customer data.
+5. Do not deploy, call AWS, or run the services.
+
+# STEP 1: FIND THE MODULES (then STOP)
+List every module: name, type (Spring Boot, Lambda, Step Function, Angular, IaC), and
+whether POST /announcements uses it, with proof. Show me the list and wait for my OK.
+
+# STEP 2: TRACE THE FLOW
+Start at the controller for POST /announcements. Follow each call until the last step you
+can prove. For each step give:
+| No | Module | Class#method | What it does | Calls next | Sync/async | Label | Proof |
+Include validation, HTTP calls, DB access, S3, SNS, EventBridge, Lambda, Step Functions
+and file transfer. For async steps, match both sides: who sends and who receives. Check
+the infrastructure code for the real names and triggers.
+Also show what happens on: invalid request, DB error, timeout and duplicate request.
+
+# STEP 3: MAP THE SQL (then STOP)
+Find all SQL in this flow: JPA entities and repositories, @Query, native SQL,
+JdbcTemplate, MyBatis XML, stored procedure calls and migration files.
+| Step No | Class#method | SELECT/INSERT/UPDATE/DELETE | Tables | Key columns | Transaction | Proof |
+- For JPA methods with no written SQL, describe the expected operation and label it
+  INFERRED.
+- Compare with the CSV files: does each table and column exist? List all differences.
+- Table relationships: DECLARED (foreign key in the CSV), CODE (join in code) or
+  INFERRED (names only).
+- Give the order in which rows are written, and which status values change.
+- If DB information is missing, write read-only SELECT queries on information_schema for
+  me to run. Save them in ./announcement-flow/check.sql. Do not ask for customer rows.
+Show me the result and wait for my OK.
+
+# STEP 4: DRAW IT
+Save the proven data in ./announcement-flow/flow.json. Build the page from that file with
+a script. Do not type names into the HTML by hand.
+Create ONE file: ./announcement-flow/announcement-flow.html
+- It opens offline. Inline SVG, CSS and JS only. No Mermaid, no CDN.
+- View 1, Full flow: numbered boxes grouped by module, with arrows. Solid = sync,
+  dashed = async.
+- View 2, Database: tables used in this flow, their key columns and relationships.
+- View 3, Step by step: Next and Back buttons. Each step highlights its box, its tables
+  and its SQL together.
+- View 4, Failures: where each error goes.
+- Click a box to see class, method, SQL, label and proof.
+- Show CONFIRMED, INFERRED and UNKNOWN by text as well as colour. Always show the legend.
+- Lines must not cross text. Text must be readable at 100% zoom.
+
+# STEP 5: CHECK YOUR WORK
+Show a PASS/FAIL table:
+1. Every file:line exists and supports the claim.
+2. Every table and column exists in the CSV files. If there is no CSV, write NOT CHECKED.
+3. Every box and arrow in the HTML exists in flow.json.
+4. Every async sender has a receiver, or is marked UNKNOWN.
+5. No secrets or customer data in the output.
+Fix each FAIL and check again.
+
+# FINISH
+Give me: the flow in 10 simple lines, what is UNKNOWN, and the top 5 questions for my team.
+Save progress in ./announcement-flow/PROGRESS.md after each step.
+
+Start with STEP 1 only.
